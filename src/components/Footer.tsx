@@ -77,13 +77,23 @@ export function Footer({ locale }: { locale: Locale }) {
                   {dict.footer.refund}
                 </Link>
               </li>
+              <li>
+                <Link href={`/${locale}/terms`} className="hover:text-[#2563EB]">
+                  {dict.footer.terms}
+                </Link>
+              </li>
+              <li>
+                <Link href={`/${locale}/privacy`} className="hover:text-[#2563EB]">
+                  {dict.footer.privacy}
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-[#E8E2D9] pt-6 text-xs text-[#4B587C] sm:flex-row sm:items-center">
-          <span>© 2026 ChinMate v1.2 · 30% Deposit + Platform Escrow Protection</span>
-          <span>hello@chinmate.demo · 12h Human Concierge SLA</span>
+          <span>© 2026 ChinMate v1.3 · Local Host Matching · 30% Deposit + Platform Escrow</span>
+          <span>hello@chinmate.demo · 15-Min Ops Alert & 12h Concierge SLA</span>
         </div>
       </div>
     </footer>

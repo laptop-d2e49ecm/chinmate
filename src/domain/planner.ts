@@ -53,7 +53,7 @@ export interface PlannerResult {
 
 const INTEREST_KEYWORDS: Record<string, string[]> = {
   food: ["food", "eat", "dim sum", "noodle", "spicy", "crayfish", "美食", "吃", "小吃", "湘菜", "夜市", "烤鸭"],
-  history: ["history", "museum", "forbidden", "palace", "mawangdui", "han", "历史", "博物馆", "故宫", "马王堆", "岳麓书院", "导游"],
+  history: ["history", "museum", "forbidden", "palace", "mawangdui", "han", "历史", "博物馆", "故宫", "马王堆", "岳麓书院", "人文"],
   business: ["business", "supplier", "factory", "interpret", "meeting", "商务", "口译", "翻译", "展会"],
   family: ["family", "kid", "child", "parent", "亲子", "孩子", "家庭"],
   architecture: ["architecture", "art deco", "lane", "hutong", "798", "建筑", "弄堂", "胡同", "洋房"],
@@ -81,7 +81,8 @@ export function rankHostsForTrip(
   const combinedInterests = Array.from(
     new Set([...input.interests, ...extractInterestsFromText(input.freeText)])
   );
-  const needsLicensedGuide = combinedInterests.includes("history");
+  const prefersCulturalCompanion =
+    combinedInterests.includes("history") || combinedInterests.includes("architecture");
   const isZh = input.locale === "zh-CN";
 
   const scored = candidates.map((host) => {
@@ -97,12 +98,14 @@ export function rankHostsForTrip(
       );
     }
 
-    if (needsLicensedGuide && host.hostTier === "LICENSED_GUIDE") {
+    const isCultural =
+      host.hostTier === "CULTURAL_COMPANION" || host.hostTier === "LICENSED_GUIDE";
+    if (prefersCulturalCompanion && isCultural) {
       score += 10;
       reasons.push(
         isZh
-          ? "国家持证导游，可在故宫/博物馆等法定景点内合规深度讲解"
-          : "PRC-Licensed Tour Guide—legally qualified for inside-monument narration"
+          ? "深度人文同行者，擅长历史街区故事分享、博物馆陪行与官方导览预约协助"
+          : "Cultural Companion—ideal for historic walks, cultural context, and official museum audio-guide setup"
       );
     }
 
@@ -179,7 +182,7 @@ const CITY_DAY_TEMPLATES: Record<
       },
       {
         title: "Old Town Heritage & Modern Design",
-        morning: "Yu Garden & Shanghai Museum (recommend PRC-Licensed Guide)",
+        morning: "Old Town lanes & Shanghai Museum visit (Cultural Companion assists with official audio-guide & booking)",
         afternoon: "West Bund art galleries or Suzhou Creek creative parks",
         evening: "Zero-kickback family-run Shanghainese dinner & jazz bar",
         suggestedHoursWithHost: 4,
@@ -189,13 +192,13 @@ const CITY_DAY_TEMPLATES: Record<
       {
         title: "法租界老弄堂、社区咖啡与 2 元轮渡",
         morning: "武康路与安福路清晨漫步 + 地道本帮早点",
-        afternoon: "与本地陪伴者探访静安石库门建筑与社区独立咖啡",
+        afternoon: "与城市生活玩家探访静安石库门建筑与社区独立咖啡",
         evening: "2 元黄浦江轮渡看日落 + 外滩亮灯与现煎生煎包",
         suggestedHoursWithHost: 4,
       },
       {
         title: "老城文脉与当代艺术街区",
-        morning: "豫园与上海博物馆深度讲解（推荐预约国家持证导游）",
+        morning: "老城厢街区漫步与上海博物馆陪行（同行者协助预约门票与租用官方讲解器）",
         afternoon: "西岸美术馆大道或苏州河创意园区慢游",
         evening: "零回扣本地老字号本帮菜与爵士清吧",
         suggestedHoursWithHost: 4,
@@ -205,8 +208,8 @@ const CITY_DAY_TEMPLATES: Record<
   beijing: {
     en: [
       {
-        title: "Forbidden City & Drum Tower Hutongs",
-        morning: "Forbidden City guided stories with a PRC-Licensed Tour Guide",
+        title: "Imperial Axis Context & Drum Tower Hutongs",
+        morning: "Forbidden City visit with a Cultural Companion (ticket booking prep + official audio-guide & palace history context)",
         afternoon: "Jingshan panoramic hill & quiet Gulou hutong teahouse",
         evening: "Authentic wood-fired Peking duck dinner (paid directly at menu price)",
         suggestedHoursWithHost: 5,
@@ -221,8 +224,8 @@ const CITY_DAY_TEMPLATES: Record<
     ],
     zh: [
       {
-        title: "故宫深度合规讲解与鼓楼胡同品茶",
-        morning: "与国家持证导游深入故宫中轴线，听活色生香的明清故事",
+        title: "中轴线人文陪行与鼓楼胡同品茶",
+        morning: "与深度人文同行者游览故宫（协助 7 天实名预约与官方语音导览，畅聊明清历史故事）",
         afternoon: "登景山俯瞰紫禁城全景 + 鼓楼静谧胡同茶馆小憩",
         evening: "本地人常去的果木烤鸭晚餐（现场按菜单原价自付）",
         suggestedHoursWithHost: 5,
@@ -240,15 +243,15 @@ const CITY_DAY_TEMPLATES: Record<
     en: [
       {
         title: "2,100-Year Han Treasures & Sleepless Night Markets",
-        morning: "Hunan Museum Mawangdui relics with a PRC-Licensed Tour Guide",
-        afternoon: "Yuelu Academy & Yuelu Mountain bamboo paths",
+        morning: "Hunan Museum Mawangdui visit with a Cultural Companion (booking & official audio-guide setup)",
+        afternoon: "Yuelu Mountain bamboo paths & historic academy neighborhood walk",
         evening: "Xiang River sunset at Orange Isle + tailored-spice night market walk",
         suggestedHoursWithHost: 4,
       },
       {
         title: "Riverside Coffee, Vintage Alleys & Hunan Flavor",
         morning: "Relaxed local rice-noodle breakfast + Chaozong historic alley walk",
-        afternoon: "Changsha indie tea & coffee culture with your Local Companion",
+        afternoon: "Changsha indie tea & coffee culture with your City Life Host",
         evening: "Authentic neighborhood Hunan stir-fry & night skyline stroll",
         suggestedHoursWithHost: 4,
       },
@@ -256,9 +259,9 @@ const CITY_DAY_TEMPLATES: Record<
     zh: [
       {
         title: "马王堆千年文明与长沙不夜美食街",
-        morning: "与国家持证导游深度参观湖南省博物院马王堆汉墓展厅",
-        afternoon: "岳麓书院千年文脉漫步与爱晚亭观景",
-        evening: "橘子洲头湘江日落 + 本地陪伴者带你按辣度定制地道夜市美食",
+        morning: "与深度人文同行者陪行湖南省博物院（协助提前预约与官方讲解器租用，分享楚汉人文背景）",
+        afternoon: "岳麓山周边书院文脉漫步与爱晚亭观景",
+        evening: "橘子洲头湘江日落 + 城市生活玩家带你按辣度定制地道夜市美食",
         suggestedHoursWithHost: 4,
       },
       {
@@ -294,22 +297,22 @@ export async function generateSmartPlan(
 
   const travelTips = isZh
     ? [
-        "0 元提交预约请求 → 向导接单后仅付 30% 定金锁档（解锁双语打车卡与站内聊天），行前 24h 将 70% 尾款付至平台担保托管。",
-        "进故宫、湖南省博物院等法定景区深度讲解请优先选「国家持证导游」；城市漫步与夜市美食选「本地陪伴者」更灵活实惠。",
-        "玩完后 24 小时无异议平台才放款给向导；如遇严重体验不符可发起争议冻结托管款，极简 72 小时前取消可 100% 全退定金。",
+        "0 元提交预约请求 → 本地 Host 接单后仅付 30% 定金锁档（解锁双语打车卡与站内聊天），行前 24h 将 70% 尾款付至平台担保托管。",
+        "喜欢历史街区与博物馆文化背景请优先选「深度人文同行者」（景区内协助租官方讲解器/官方讲解）；美食探店与夜市漫步选「城市生活玩家」。",
+        "玩完后 24 小时无异议平台才放款给本地 Host；如遇严重体验不符可发起争议冻结托管款，极简 72 小时前取消可 100% 全退定金。",
       ]
     : [
         "0 upfront charge to inquire -> pay 30% deposit after Host confirms (unlocks bilingual Taxi Card & chat), then 70% balance into Platform Escrow 24h before start.",
-        "Pick a PRC-Licensed Tour Guide for Forbidden City or major museums, or a Local Companion for food walks & everyday city life.",
+        "Pick a Cultural Companion for historic neighborhood walks & museum visits (they help arrange official museum audio guides), or a City Life Host for food alleys & daily life.",
         "Platform Escrow releases funds to your Host only after your outing—if anything goes seriously wrong, freeze escrow via Dispute within 24h.",
       ];
 
   const topHost = recommendations[0]?.host;
   const summary = isZh
-    ? `已为你匹配 ${recommendations.length} 位认证向导${
+    ? `已为你匹配 ${recommendations.length} 位严选本地同行者${
         topHost ? `（首选推荐 ${topHost.displayName}，匹配度 ${recommendations[0].score}%）` : ""
       }，并生成 ${itinerary.length} 天轻松不赶路的本地体验草案。`
-    : `Matched ${recommendations.length} vetted Hosts${
+    : `Matched ${recommendations.length} vetted Local Hosts${
         topHost ? ` (top pick: ${topHost.displayName} at ${recommendations[0].score}% fit)` : ""
       } with a relaxed ${itinerary.length}-day itinerary.`;
 

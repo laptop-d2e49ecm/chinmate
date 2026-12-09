@@ -70,8 +70,8 @@ export default async function HomePage({
     ? [
         {
           num: "01",
-          title: "0 元提交预约 · 向导直接接单",
-          desc: "选好持证导游或本地陪伴者（或用 AI 30 秒匹配），0 元提交请求，向导在工作台直接确认档期。",
+          title: "0 元提交预约 · 本地 Host 直接接单",
+          desc: "选好深度人文同行者或城市生活玩家（或用 AI 30 秒匹配），0 元提交请求，本地 Host 在工作台直接确认档期。",
         },
         {
           num: "02",
@@ -81,14 +81,14 @@ export default async function HomePage({
         {
           num: "03",
           title: "70% 尾款平台托管 · 玩完再结算",
-          desc: "行前 24h 尾款交平台担保托管，体验结束 24h 无异议再打款给向导，严重不符可一键冻结申诉。",
+          desc: "行前 24h 尾款交平台担保托管，体验结束 24h 无异议再打款给本地 Host，严重不符可一键冻结申诉。",
         },
       ]
     : [
         {
           num: "01",
           title: "$0 Request & Direct Host Confirm",
-          desc: "Pick a PRC-Licensed Guide or Local Companion (or ask AI Matcher). Your Host accepts directly in their workspace.",
+          desc: "Pick a Cultural Companion or City Life Host (or ask AI Matcher). Your Local Host accepts directly in their workspace.",
         },
         {
           num: "02",

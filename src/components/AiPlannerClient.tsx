@@ -81,8 +81,8 @@ export function AiPlannerClient({
       setInterests(["history", "food", "nightlife"]);
       setFreeText(
         isZh
-          ? "想去长沙看湖南省博物院马王堆汉墓（想找持证导游），晚上想逛地道湘菜夜市但不太能吃重辣。"
-          : "Visiting Changsha for Hunan Museum Mawangdui relics (prefer Licensed Guide) and authentic night-market food with mild spice."
+          ? "想去长沙看湖南省博物院马王堆汉墓（想找深度人文同行者陪行并协助预约），晚上想逛地道湘菜夜市但不太能吃重辣。"
+          : "Visiting Changsha for Hunan Museum Mawangdui relics (prefer a Cultural Companion for booking & cultural context) and authentic night-market food with mild spice."
       );
     } else if (preset === "beijing") {
       setCitySlug("beijing");
@@ -93,8 +93,8 @@ export function AiPlannerClient({
       setInterests(["history", "family", "culture"]);
       setFreeText(
         isZh
-          ? "带孩子第一次去北京，想找国家持证导游合规讲解故宫，再去鼓楼胡同喝茶吃烤鸭。"
-          : "First Beijing family trip—want a PRC-Licensed Guide inside the Forbidden City plus quiet Drum Tower hutongs."
+          ? "带孩子第一次去北京，想找深度人文同行者陪逛故宫并协助租官方讲解器，再去鼓楼胡同喝茶吃烤鸭。"
+          : "First Beijing family trip—want a Cultural Companion to help with Forbidden City logistics & official audio guides, plus quiet Drum Tower hutongs."
       );
     } else {
       setCitySlug("shanghai");
@@ -168,7 +168,7 @@ export function AiPlannerClient({
               onClick={() => applyPreset("beijing")}
               className="rounded-full border border-[#E8E2D9] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#13224A] hover:border-[#2563EB]"
             >
-              {isZh ? "🏛️ 北京·故宫持证导游+胡同" : "🏛️ Beijing Licensed Guide"}
+              {isZh ? "🏛️ 北京·故宫陪行+胡同人文" : "🏛️ Beijing Culture & Hutongs"}
             </button>
             <button
               type="button"

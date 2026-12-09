@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Award, BadgeCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { HOST_TIER_LABELS, Locale, normalizeLocale } from "@/lib/i18n";
+import { HOST_TIER_LABELS, Locale, normalizeHostTier, normalizeLocale } from "@/lib/i18n";
 import { HostDashboardClient } from "@/components/HostDashboardClient";
 
 export default async function HostDashboardPage({
@@ -56,15 +56,15 @@ export default async function HostDashboardPage({
       })
     : [];
 
-  const tierMeta =
-    HOST_TIER_LABELS[hostProfile?.hostTier || "LOCAL_COMPANION"];
+  const normalizedTier = normalizeHostTier(hostProfile?.hostTier);
+  const tierMeta = HOST_TIER_LABELS[normalizedTier];
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-bold text-amber-900">
-            {hostProfile?.hostTier === "LICENSED_GUIDE" ? (
+            {normalizedTier === "CULTURAL_COMPANION" ? (
               <Award className="h-3.5 w-3.5" />
             ) : (
               <BadgeCheck className="h-3.5 w-3.5" />

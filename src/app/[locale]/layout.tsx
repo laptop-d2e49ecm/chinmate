@@ -6,6 +6,7 @@ import { CurrencyProvider } from "@/components/CurrencyProvider";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ConciergeWidget } from "@/components/ConciergeWidget";
+import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 
 export default async function LocaleLayout({
   children,
@@ -28,6 +29,7 @@ export default async function LocaleLayout({
         <main className="flex-1">{children}</main>
         <Footer locale={typedLocale} />
         <ConciergeWidget locale={typedLocale} />
+        <CookieConsentBanner locale={typedLocale} />
       </div>
     </CurrencyProvider>
   );

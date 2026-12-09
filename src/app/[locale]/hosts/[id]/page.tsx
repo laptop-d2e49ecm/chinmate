@@ -19,6 +19,7 @@ import { getCurrentUser } from "@/lib/auth";
 import {
   HOST_TIER_LABELS,
   Locale,
+  normalizeHostTier,
   normalizeLocale,
   SPECIALTY_LABELS,
 } from "@/lib/i18n";
@@ -169,17 +170,17 @@ export default async function HostDetailPage({
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 text-xs">
                 <div className="flex items-center gap-1.5 font-extrabold text-indigo-950">
-                  {host.hostTier === "LICENSED_GUIDE" ? (
+                  {normalizeHostTier(host.hostTier) === "CULTURAL_COMPANION" ? (
                     <Award className="h-4 w-4 text-indigo-600" />
                   ) : (
                     <BadgeCheck className="h-4 w-4 text-amber-600" />
                   )}
-                  {HOST_TIER_LABELS[host.hostTier]?.[l] ?? host.hostTier}
+                  {HOST_TIER_LABELS[normalizeHostTier(host.hostTier)][l]}
                 </div>
                 <p className="mt-1.5 leading-relaxed text-[#4B587C]">
                   {isZh
-                    ? HOST_TIER_LABELS[host.hostTier]?.descZh
-                    : HOST_TIER_LABELS[host.hostTier]?.descEn}
+                    ? HOST_TIER_LABELS[normalizeHostTier(host.hostTier)].descZh
+                    : HOST_TIER_LABELS[normalizeHostTier(host.hostTier)].descEn}
                 </p>
               </div>
 
@@ -191,11 +192,11 @@ export default async function HostDetailPage({
                 <ul className="mt-1.5 space-y-1 text-[#4B587C]">
                   <li className="flex items-center gap-1">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                    {isZh ? "线上仅含向导服务时间 + 双语打车卡" : "Online: Host time + Bilingual Taxi Card"}
+                    {isZh ? "线上仅含本地陪同时间 + 双语打车卡" : "Online: Local Host time + Bilingual Taxi Card"}
                   </li>
                   <li className="flex items-center gap-1">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                    {isZh ? "门票/餐饮/打车现场按原价自付" : "On-site: Tickets, meals & transit at actual cost"}
+                    {isZh ? "门票/餐饮/打车现场按原价自付（非旅行社）" : "On-site: Tickets, meals & transit at actual cost"}
                   </li>
                 </ul>
               </div>

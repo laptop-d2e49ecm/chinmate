@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Award, BadgeCheck, ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { HydratedHost } from "@/lib/queries";
-import { Locale, SPECIALTY_LABELS } from "@/lib/i18n";
+import { Locale, normalizeHostTier, SPECIALTY_LABELS } from "@/lib/i18n";
 import { HostCard } from "@/components/HostCard";
 
 interface CityItem {
@@ -40,7 +40,7 @@ export function HostsExplorer({
   const filtered = useMemo(() => {
     const list = initialHosts.filter((h) => {
       if (city && h.citySlug !== city) return false;
-      if (tier !== "ALL" && h.hostTier !== tier) return false;
+      if (tier !== "ALL" && normalizeHostTier(h.hostTier) !== tier) return false;
       if (lang !== "ALL" && !h.languages.includes(lang)) return false;
       if (specialty !== "ALL" && !h.specialties.includes(specialty)) return false;
       if (h.maxGuests < guests) return false;
@@ -74,7 +74,7 @@ export function HostsExplorer({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#13224A]">
               <SlidersHorizontal className="h-3.5 w-3.5 text-[#2563EB]" />
-              {isZh ? "向导类型：" : "Host Role:"}
+              {isZh ? "同行风格：" : "Host Style:"}
             </span>
             <button
               type="button"
@@ -89,27 +89,27 @@ export function HostsExplorer({
             </button>
             <button
               type="button"
-              onClick={() => setTier("LICENSED_GUIDE")}
+              onClick={() => setTier("CULTURAL_COMPANION")}
               className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                tier === "LICENSED_GUIDE"
+                tier === "CULTURAL_COMPANION"
                   ? "bg-indigo-600 text-white"
                   : "border border-indigo-200 bg-indigo-50 text-indigo-800"
               }`}
             >
               <Award className="h-3.5 w-3.5" />
-              {isZh ? "国家持证导游（景区/博物馆合规讲解）" : "PRC-Licensed Tour Guide"}
+              {isZh ? "深度人文同行者（历史街区/博物馆陪行）" : "Cultural Companion"}
             </button>
             <button
               type="button"
-              onClick={() => setTier("LOCAL_COMPANION")}
+              onClick={() => setTier("CITY_HOST")}
               className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                tier === "LOCAL_COMPANION"
+                tier === "CITY_HOST"
                   ? "bg-amber-600 text-white"
                   : "border border-amber-200 bg-amber-50 text-amber-900"
               }`}
             >
               <BadgeCheck className="h-3.5 w-3.5" />
-              {isZh ? "认证本地陪伴者（漫步/美食/翻译）" : "Vetted Local Companion"}
+              {isZh ? "城市生活玩家（漫步/美食/随行翻译）" : "City Life Host"}
             </button>
           </div>
 

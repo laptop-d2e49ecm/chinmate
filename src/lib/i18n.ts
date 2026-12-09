@@ -5,27 +5,55 @@ export function normalizeLocale(input?: string): Locale {
   return input === "zh-CN" ? "zh-CN" : "en";
 }
 
+export type HostStyleTier = "CULTURAL_COMPANION" | "CITY_HOST";
+
+export function normalizeHostTier(tier?: string | null): HostStyleTier {
+  if (tier === "CULTURAL_COMPANION" || tier === "LICENSED_GUIDE") {
+    return "CULTURAL_COMPANION";
+  }
+  return "CITY_HOST";
+}
+
 export const HOST_TIER_LABELS: Record<
   string,
   { en: string; "zh-CN": string; badgeTone: string; descEn: string; descZh: string }
 > = {
-  LICENSED_GUIDE: {
-    en: "PRC-Licensed Tour Guide",
-    "zh-CN": "国家持证导游",
+  CULTURAL_COMPANION: {
+    en: "Cultural Companion",
+    "zh-CN": "深度人文同行者",
     badgeTone: "bg-indigo-50 text-indigo-800 border-indigo-200",
     descEn:
-      "Holds an official PRC Tour Guide Certificate—legally qualified for in-depth commentary inside regulated monuments & museums.",
+      "Manually vetted local storyteller for historic neighborhood walks, architecture context, museum accompaniment, and official audio-guide setup.",
     descZh:
-      "持有国家导游资格证，可在故宫、博物馆等法定管控景区内合规提供深度历史讲解。",
+      "擅长历史街区 City Walk、建筑人文故事与博物馆陪行（景区内协助租用官方讲解器或预约官方讲解，严守合规边界）。",
   },
-  LOCAL_COMPANION: {
-    en: "Vetted Local Companion",
-    "zh-CN": "认证本地陪伴者",
+  CITY_HOST: {
+    en: "City Life Host",
+    "zh-CN": "城市生活玩家",
     badgeTone: "bg-amber-50 text-amber-900 border-amber-200",
     descEn:
-      "Manually interviewed local friend for neighborhood walks, authentic dining, translation, and everyday logistics.",
+      "Manually interviewed local friend for authentic eateries, night markets, hidden alleys, translation, and cashless transit help.",
     descZh:
-      "经平台实名面试的本地朋友，擅长街区漫步、地道寻味、商务陪同与无现金生活协助。",
+      "经平台实名面试的本地朋友，擅长地道寻味、老巷夜市、商务随行翻译与无现金生活协助。",
+  },
+  // Backwards-compatible aliases for legacy DB values
+  LICENSED_GUIDE: {
+    en: "Cultural Companion",
+    "zh-CN": "深度人文同行者",
+    badgeTone: "bg-indigo-50 text-indigo-800 border-indigo-200",
+    descEn:
+      "Manually vetted local storyteller for historic neighborhood walks, architecture context, museum accompaniment, and official audio-guide setup.",
+    descZh:
+      "擅长历史街区 City Walk、建筑人文故事与博物馆陪行（景区内协助租用官方讲解器或预约官方讲解，严守合规边界）。",
+  },
+  LOCAL_COMPANION: {
+    en: "City Life Host",
+    "zh-CN": "城市生活玩家",
+    badgeTone: "bg-amber-50 text-amber-900 border-amber-200",
+    descEn:
+      "Manually interviewed local friend for authentic eateries, night markets, hidden alleys, translation, and cashless transit help.",
+    descZh:
+      "经平台实名面试的本地朋友，擅长地道寻味、老巷夜市、商务随行翻译与无现金生活协助。",
   },
 };
 
@@ -116,9 +144,9 @@ export const DICT = {
     hero: {
       badge: "CURATED LAUNCH CITIES: SHANGHAI · BEIJING · CHANGSHA",
       titleLine1: "Explore China",
-      titleLine2: "with a vetted local buddy",
+      titleLine2: "with a vetted local Host",
       subtitle:
-        "Connect with PRC-Licensed Tour Guides and manually vetted Local Companions. Zero upfront fee to inquire, 30% deposit to lock, and 100% platform escrow protection.",
+        "Connect with vetted Cultural Companions and City Life Hosts for private 1-on-1 city walks, authentic food, and translation. Zero upfront fee to inquire, 30% deposit to lock, and 100% platform escrow protection.",
       allCities: "All 3 launch cities",
       datePlaceholder: "Date (optional)",
       findHost: "Find a Host",
@@ -127,36 +155,38 @@ export const DICT = {
     sections: {
       featuredHosts: "Meet your vetted local Hosts",
       featuredHostsSub:
-        "Clear separation of PRC-Licensed Tour Guides & Local Companions · Zero shopping kickbacks.",
+        "Cultural Companions & City Life Hosts · Information-matching only, zero shopping kickbacks.",
       viewAllHosts: "Browse all Hosts",
       useCasesEyebrow: "YOUR VISIT, YOUR WAY",
-      useCasesTitle: "Personal experiences shaped around your trip",
+      useCasesTitle: "Personal local companionship shaped around your trip",
       howEyebrow: "HOW BOOKING & ESCROW WORK",
       howTitle: "0 upfront to inquire, 30% deposit to lock, escrow-protected payout",
       citiesEyebrow: "3 LAUNCH CITIES",
-      citiesTitle: "Shanghai, Beijing & Changsha — Hosts + Guides in one place",
+      citiesTitle: "Shanghai, Beijing & Changsha — Local Hosts + Playbooks",
       trustEyebrow: "PLATFORM ESCROW & TRANSPARENCY",
       trustTitle: "Built to protect both travelers and local Hosts",
     },
     footer: {
       disclaimer:
-        "ChinMate is an independent coordination platform distinguishing PRC-Licensed Tour Guides from Vetted Local Companions. Online fees cover Host time only—tickets, meals, and transit are paid directly at actual local cost with zero kickbacks.",
+        "ChinMate is an independent information-matching platform connecting travelers with vetted Local Hosts and Cultural Companions—not a travel agency. We do not organize group tours or book flights/hotels. Online fees cover Host companionship time only; tickets, meals, and transit are paid directly at actual local cost with zero kickbacks.",
       settledNote: "Display prices convert dynamically; final settlement is anchored transparently in CNY.",
       safety: "Safety & Escrow",
       refund: "72h Cancellation & Refunds",
       howItWorks: "How It Works",
+      terms: "Terms of Service",
+      privacy: "Privacy Policy (GDPR)",
     },
   },
   "zh-CN": {
     brand: "ChinMate · 同行中国",
     brandTag: "本地人的见识，老朋友的温度",
     nav: {
-      hosts: "探索向导",
+      hosts: "探索同行者",
       planner: "AI 智能规划",
       guides: "入境攻略",
       howItWorks: "预约与担保",
       bookings: "我的预约",
-      hostDashboard: "向导工作台",
+      hostDashboard: "Host 工作台",
       admin: "运营后台",
       login: "登录 / 切换身份",
       logout: "退出登录",
@@ -166,32 +196,34 @@ export const DICT = {
       titleLine1: "和靠谱本地朋友",
       titleLine2: "真正看懂中国",
       subtitle:
-        "严选「国家持证导游」与「认证本地陪伴者」，全程零购物回扣、费用彻底分离。0 元提交请求 → 30% 定金锁档拿双语打车卡 → 尾款进平台担保托管，玩完满意再结算给向导。",
+        "严选「深度人文同行者」与「城市生活玩家」，1 对 1 私人城市漫步、地道寻味与随行翻译，全程零购物回扣、费用彻底分离。0 元提交请求 → 30% 定金锁档拿双语打车卡 → 尾款进平台担保托管，玩完满意再结算。",
       allCities: "全部 3 座精选城市",
       datePlaceholder: "出行日期（选填）",
-      findHost: "寻找向导",
-      aiCta: "不知道怎么选？试试 AI 智能向导匹配与行程规划",
+      findHost: "寻找本地 Host",
+      aiCta: "不知道怎么选？试试 AI 智能同行者匹配与行程规划",
     },
     sections: {
-      featuredHosts: "认识严选本地向导（持证分层 · 零回扣）",
-      featuredHostsSub: "聚焦上海、北京、长沙，门票餐费现场原价自付，绝无隐形加价。",
-      viewAllHosts: "查看全部向导",
+      featuredHosts: "认识严选本地同行者（两种风格 · 零回扣）",
+      featuredHostsSub: "聚焦上海、北京、长沙，仅做信息撮合与本地陪同，门票餐费现场原价自付。",
+      viewAllHosts: "查看全部本地 Host",
       useCasesEyebrow: "按你的节奏出行",
-      useCasesTitle: "持证导游与本地陪伴者各司其职",
+      useCasesTitle: "深度人文同行与城市生活体验各有所长",
       howEyebrow: "定金锁档 + 平台担保托管",
-      howTitle: "既降低游客首单压力，又保护向导不白跑",
+      howTitle: "既降低游客首单压力，又保护本地 Host 不白跑",
       citiesEyebrow: "首批聚焦 3 城",
-      citiesTitle: "上海、北京、长沙一站式向导与本地攻略",
+      citiesTitle: "上海、北京、长沙一站式本地 Host 与出行攻略",
       trustEyebrow: "担保托管与极简退改",
-      trustTitle: "钱先托管在平台，玩完无异议才打款给向导",
+      trustTitle: "钱先托管在平台，玩完无异议才打款给本地 Host",
     },
     footer: {
       disclaimer:
-        "ChinMate（同行中国）是独立预约撮合平台，明确区分「国家持证导游」与「认证本地陪伴者」；线上仅收向导时间费，门票餐费与交通现场按原价自付，严禁购物回扣。",
+        "ChinMate（同行中国）仅提供信息撮合与本地生活/文化陪同对接服务，并非旅行社，不组团、不代订机票酒店、不提供持证导游服务；线上仅收本地 Host 时间费，门票餐费与交通现场按原价自付，严禁购物回扣。",
       settledNote: "前端支持 8 种货币实时参考换算，底层定金、尾款与退款统一以人民币（CNY）精准核算。",
       safety: "安全与担保托管机制",
       refund: "极简 72h 两档退改规则",
       howItWorks: "完整预约流程",
+      terms: "服务条款 (Terms)",
+      privacy: "隐私政策 (GDPR)",
     },
   },
 } as const;

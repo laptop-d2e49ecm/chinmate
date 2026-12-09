@@ -106,17 +106,17 @@ describe("Currency Conversion", () => {
   });
 });
 
-describe("AI Trip & Host Matcher (3 Cities + Licensed Guide Boost)", () => {
+describe("AI Trip & Host Matcher (3 Cities + Cultural Companion Boost)", () => {
   const hosts: HostCandidate[] = [
     {
       id: "h-owen-cs",
       displayName: "Owen Chen",
-      hostTier: "LICENSED_GUIDE",
+      hostTier: "CULTURAL_COMPANION",
       citySlug: "changsha",
       cityNameEn: "Changsha",
       cityNameZh: "长沙",
-      taglineEn: "Hunan Museum & Yuelu Academy",
-      taglineZh: "马王堆汉墓与岳麓书院",
+      taglineEn: "Chu-Han walks & Hunan Museum prep",
+      taglineZh: "楚汉人文漫步与湘博陪行协助",
       languages: ["English", "Mandarin"],
       specialties: ["history", "culture", "family"],
       hourlyRateCny: 155,
@@ -129,7 +129,7 @@ describe("AI Trip & Host Matcher (3 Cities + Licensed Guide Boost)", () => {
     {
       id: "h-claire-sh",
       displayName: "Claire Lin",
-      hostTier: "LOCAL_COMPANION",
+      hostTier: "CITY_HOST",
       citySlug: "shanghai",
       cityNameEn: "Shanghai",
       cityNameZh: "上海",
@@ -146,7 +146,7 @@ describe("AI Trip & Host Matcher (3 Cities + Licensed Guide Boost)", () => {
     },
   ];
 
-  it("detects Changsha museum history intent and prioritizes Licensed Guide", () => {
+  it("detects Changsha museum history intent and prioritizes Cultural Companion", () => {
     expect(extractInterestsFromText("我想去长沙看马王堆博物馆和吃湘菜")).toContain("history");
     const ranked = rankHostsForTrip(hosts, {
       citySlug: "changsha",
@@ -159,6 +159,6 @@ describe("AI Trip & Host Matcher (3 Cities + Licensed Guide Boost)", () => {
       locale: "zh-CN",
     });
     expect(ranked[0].host.id).toBe("h-owen-cs");
-    expect(ranked[0].reasons.some((r) => r.includes("国家持证导游"))).toBe(true);
+    expect(ranked[0].reasons.some((r) => r.includes("深度人文同行者"))).toBe(true);
   });
 });

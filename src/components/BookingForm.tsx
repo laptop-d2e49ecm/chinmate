@@ -286,13 +286,37 @@ export function BookingForm({
           : "Log in to Send Request"}
       </button>
 
-      <div className="mt-3 flex items-start gap-2 text-[11px] text-[#4B587C]">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-        <span>
+      <div className="mt-3 space-y-2 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3 text-[11px] leading-relaxed text-[#4B587C]">
+        <div className="flex items-start gap-2">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+          <span>
+            <strong className="text-[#13224A]">
+              {isZh ? "清晰退改与担保：" : "Clear Refund & Escrow: "}
+            </strong>
+            {isZh
+              ? "0 元提交意向；锁档后距出发 ≥72 小时取消全额退定金；70% 尾款由平台托管，玩完 24h 无异议才打款。"
+              : "$0 to inquire; 100% deposit refund if cancelled 72h+ prior; 70% balance held in Platform Escrow until after your outing."}
+          </span>
+        </div>
+        <p className="pl-6 text-[11px] text-[#4B587C]">
           {isZh
-            ? "平台担保托管：72 小时前取消全额退定金；玩完 24h 无异议才放款给向导，体验严重不符可申诉冻结托管款！"
-            : "Platform Escrow: 100% deposit refund 72h+ prior; Host is paid only after your outing—dispute within 24h if anything goes wrong."}
-        </span>
+            ? "仅含本地陪同时间费（门票/餐饮实付，非旅行社）。提交即同意"
+            : "Covers Local Host companionship time only (not a travel agency). By sending you agree to our "}
+          <Link
+            href={`/${locale}/refund-policy`}
+            className="mx-1 font-semibold text-[#2563EB] hover:underline"
+          >
+            {isZh ? "退改政策" : "Cancellation Policy"}
+          </Link>
+          {isZh ? "与" : "&"}
+          <Link
+            href={`/${locale}/terms`}
+            className="ml-1 font-semibold text-[#2563EB] hover:underline"
+          >
+            {isZh ? "服务条款" : "Terms"}
+          </Link>
+          {isZh ? "。" : "."}
+        </p>
       </div>
     </form>
   );

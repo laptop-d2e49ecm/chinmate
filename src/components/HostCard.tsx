@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Award, BadgeCheck, Clock, Globe2, MapPin, Star } from "lucide-react";
 import { HydratedHost } from "@/lib/queries";
-import { HOST_TIER_LABELS, Locale, SPECIALTY_LABELS } from "@/lib/i18n";
+import { HOST_TIER_LABELS, Locale, normalizeHostTier, SPECIALTY_LABELS } from "@/lib/i18n";
 import { useCurrency } from "@/components/CurrencyProvider";
 
 export function HostCard({
@@ -16,8 +16,8 @@ export function HostCard({
 }) {
   const { formatPrice } = useCurrency();
   const isZh = locale === "zh-CN";
-  const tierMeta =
-    HOST_TIER_LABELS[host.hostTier] || HOST_TIER_LABELS.LOCAL_COMPANION;
+  const normalizedTier = normalizeHostTier(host.hostTier);
+  const tierMeta = HOST_TIER_LABELS[normalizedTier];
 
   return (
     <Link
@@ -32,12 +32,12 @@ export function HostCard({
         />
         <span
           className={`absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold shadow-sm backdrop-blur-sm ${
-            host.hostTier === "LICENSED_GUIDE"
+            normalizedTier === "CULTURAL_COMPANION"
               ? "border-indigo-200 bg-indigo-600/95 text-white"
               : "border-white/80 bg-white/95 text-[#13224A]"
           }`}
         >
-          {host.hostTier === "LICENSED_GUIDE" ? (
+          {normalizedTier === "CULTURAL_COMPANION" ? (
             <Award className="h-3.5 w-3.5 text-amber-300" />
           ) : (
             <BadgeCheck className="h-3.5 w-3.5 text-[#2563EB]" />

@@ -44,7 +44,7 @@ model HostProfile {
   userId                String           @unique
   cityId                String
   displayName           String
-  hostTier              String           @default("LOCAL_COMPANION") // LICENSED_GUIDE | LOCAL_COMPANION
+  hostTier              String           @default("CITY_HOST") // CULTURAL_COMPANION | CITY_HOST
   licenseVerified       Boolean          @default(false)
   taglineEn             String
   taglineZh             String

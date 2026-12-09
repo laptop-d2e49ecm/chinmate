@@ -33,12 +33,12 @@ export default async function SafetyPage({
         <div className="rounded-3xl border border-[#E8E2D9] bg-white p-6">
           <div className="flex items-center gap-2 text-lg font-extrabold text-[#13224A]">
             <ShieldCheck className="h-5 w-5 text-emerald-600" />
-            {isZh ? "2. 平台合规角色声明（非持牌旅行社）" : "2. Platform Role Clarification"}
+            {isZh ? "2. 平台合规角色声明（仅信息撮合与本地陪同，非旅行社）" : "2. Platform Role Clarification (Not a Travel Agency)"}
           </div>
           <p className="mt-2 text-sm leading-7 text-[#4B587C]">
             {isZh
-              ? "ChinMate 是独立的预约与撮合协调平台，并非持牌旅行社；平台上的本地向导（Local Host）作为城市文化与生活陪伴者提供个性化陪同，不一定持有国家导游资格证。"
-              : "ChinMate operates as an independent booking and coordination platform, not a licensed travel agency. Local Hosts offer personal cultural companionship and local logistics help and do not necessarily hold official tour guide licenses."}
+              ? "ChinMate 仅提供信息撮合与本地生活/文化陪同对接服务，并非旅行社，不组织跟团游、不代订机票酒店，也不提供持证导游或景区商业讲解服务。进入故宫、博物馆等重点场馆时，本地同行者（Local Host / Cultural Companion）仅提供陪行、翻译及协助租用官方语音导览器/预约景区官方讲解。"
+              : "ChinMate operates strictly as an independent information-matching and local companionship platform—not a travel agency. We do not organize group tours, book flights/hotels, or sell licensed tour guide services. When visiting regulated monuments or museums, Local Hosts and Cultural Companions provide personal accompaniment, translation, and help arranging official museum audio guides or on-site official docents."}
           </p>
         </div>
 

@@ -10,6 +10,7 @@ import {
   splitDepositAndBalance,
 } from "@/domain/booking";
 import { normalizeCurrency } from "@/domain/currency";
+import { notifyOpsNewBooking } from "@/lib/notify";
 
 const createBookingSchema = z.object({
   hostId: z.string().min(1),
@@ -165,6 +166,21 @@ export async function POST(req: Request) {
       include: {
         host: { include: { city: true } },
       },
+    });
+
+    await notifyOpsNewBooking({
+      bookingCode: booking.bookingCode,
+      travelerName: user.preferredName,
+      travelerEmail: user.email,
+      hostName: booking.host.displayName,
+      cityName: booking.host.city.nameZh,
+      date: booking.date,
+      startTime: booking.startTime,
+      durationHours: booking.durationHours,
+      guests: booking.guests,
+      totalCny: booking.totalCny,
+      depositCny: booking.depositCny,
+      notes: booking.notes,
     });
 
     return NextResponse.json({ booking }, { status: 201 });
