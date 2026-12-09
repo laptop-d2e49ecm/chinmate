@@ -53,7 +53,7 @@ export async function setSessionCookie(userId: string, role: string) {
   store.set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.VERCEL === "1",
+    secure: process.env.VERCEL === "1" || process.env.RENDER === "true",
     path: "/",
     maxAge: 7 * 24 * 60 * 60,
   });

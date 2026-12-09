@@ -1,0 +1,24 @@
+databases:
+  - name: chinmate-db
+    plan: free
+    databaseName: chinmate
+    user: chinmate
+
+services:
+  - type: web
+    name: chinmate-web
+    runtime: node
+    plan: free
+    buildCommand: pnpm install && pnpm run vercel-build
+    startCommand: pnpm start
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: chinmate-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
