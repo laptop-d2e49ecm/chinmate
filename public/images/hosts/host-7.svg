@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="hbg-7" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A7F3D0"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#hbg-7)"/>
+  <circle cx="320" cy="84" r="64" fill="#FFFFFF" opacity="0.22"/>
+  <circle cx="72" cy="326" r="78" fill="#FFFFFF" opacity="0.16"/>
+  <path d="M136 165 Q200 72 264 165 L270 250 Q200 265 130 250 Z" fill="#1C1917"/>
+  <path d="M98 400 C106 312 146 286 200 286 C254 286 294 312 302 400 Z" fill="#9A3412"/>
+  <rect x="180" y="236" width="40" height="58" rx="18" fill="#F4C9A8"/>
+  <ellipse cx="200" cy="186" rx="58" ry="68" fill="#F4C9A8"/>
+  <circle cx="179" cy="180" r="5" fill="#1E293B"/>
+  <circle cx="221" cy="180" r="5" fill="#1E293B"/>
+  <path d="M180 212 Q200 228 220 212" stroke="#9A3412" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <rect x="24" y="24" width="112" height="30" rx="15" fill="#0F172A" fill-opacity="0.32"/>
+  <text x="80" y="44" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Chengdu</text>
+  <circle cx="352" cy="40" r="22" fill="#FFFFFF" fill-opacity="0.92"/>
+  <text x="352" y="45" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#13224A">YT</text>
+</svg>

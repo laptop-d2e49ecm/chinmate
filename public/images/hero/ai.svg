@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <defs>
+    <linearGradient id="hc-ai" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#hc-ai)"/>
+  <rect x="70" y="95" width="460" height="210" rx="22" fill="#FFFFFF" fill-opacity="0.1" stroke="#93C5FD" stroke-opacity="0.35" stroke-width="2"/>
+          <rect x="102" y="130" width="180" height="16" rx="8" fill="#93C5FD"/>
+          <rect x="102" y="162" width="320" height="12" rx="6" fill="#FFFFFF" opacity="0.6"/>
+          <rect x="102" y="186" width="260" height="12" rx="6" fill="#FFFFFF" opacity="0.4"/>
+          <rect x="102" y="226" width="126" height="42" rx="21" fill="#2563EB"/>
+          <rect x="242" y="226" width="126" height="42" rx="21" fill="#F59E0B"/>
+          <circle cx="468" cy="150" r="28" fill="#F59E0B"/>
+  <rect x="26" y="26" width="215" height="30" rx="15" fill="#0F172A" fill-opacity="0.4"/>
+  <text x="42" y="46" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#FAF7F2">SMART PLANNING</text>
+  <text x="30" y="372" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">AI Trip &amp; Host Matcher</text>
+</svg>

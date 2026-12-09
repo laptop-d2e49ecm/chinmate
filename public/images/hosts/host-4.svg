@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="hbg-4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#hbg-4)"/>
+  <circle cx="320" cy="84" r="64" fill="#FFFFFF" opacity="0.22"/>
+  <circle cx="72" cy="326" r="78" fill="#FFFFFF" opacity="0.16"/>
+  <path d="M142 152 Q200 84 258 152 Q245 128 200 124 Q155 128 142 152 Z" fill="#0F172A"/>
+  <path d="M98 400 C106 312 146 286 200 286 C254 286 294 312 302 400 Z" fill="#1E40AF"/>
+  <rect x="180" y="236" width="40" height="58" rx="18" fill="#E5B28D"/>
+  <ellipse cx="200" cy="186" rx="58" ry="68" fill="#E5B28D"/>
+  <circle cx="179" cy="180" r="5" fill="#1E293B"/>
+  <circle cx="221" cy="180" r="5" fill="#1E293B"/>
+  <path d="M180 212 Q200 228 220 212" stroke="#9A3412" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <rect x="24" y="24" width="112" height="30" rx="15" fill="#0F172A" fill-opacity="0.32"/>
+  <text x="80" y="44" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Xi'an</text>
+  <circle cx="352" cy="40" r="22" fill="#FFFFFF" fill-opacity="0.92"/>
+  <text x="352" y="45" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#13224A">MC</text>
+</svg>

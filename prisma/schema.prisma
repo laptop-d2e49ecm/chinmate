@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String           @id @default(cuid())
+  email         String           @unique
+  passwordHash  String
+  preferredName String
+  role          String           @default("TRAVELER") // TRAVELER | HOST | ADMIN
+  createdAt     DateTime         @default(now())
+
+  hostProfile   HostProfile?
+  bookings      BookingRequest[] @relation("TravelerBookings")
+  reviews       Review[]
+  messages      BookingMessage[]
+}
+
+model City {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  region       String
+  nameEn       String
+  nameZh       String
+  summaryEn    String
+  summaryZh    String
+  highlightsEn String        // JSON string array
+  highlightsZh String        // JSON string array
+  heroImage    String
+  featured     Boolean       @default(true)
+
+  hosts        HostProfile[]
+  guides       TravelGuide[]
+}
+
+model HostProfile {
+  id                    String           @id @default(cuid())
+  userId                String           @unique
+  cityId                String
+  displayName           String
+  hostTier              String           @default("LOCAL_COMPANION") // LICENSED_GUIDE | LOCAL_COMPANION
+  licenseVerified       Boolean          @default(false)
+  taglineEn             String
+  taglineZh             String
+  bioEn                 String
+  bioZh                 String
+  gender                String           // MAN | WOMAN | NON_BINARY
+  languagesJson         String           // JSON string array
+  specialtiesJson       String           // JSON string array
+  hourlyRateCny         Int
+  minHours              Int              @default(3)
+  maxHours              Int              @default(8)
+  maxGuests             Int              @default(4)
+  availabilitySlotsJson String           // JSON string array
+  avatarUrl             String
+  galleryJson           String           // JSON string array
+  status                String           @default("APPROVED") // PENDING | APPROVED | SUSPENDED
+  verifiedIdentity      Boolean          @default(true)
+  responseHours         Int              @default(6)
+  createdAt             DateTime         @default(now())
+
+  user                  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city                  City             @relation(fields: [cityId], references: [id])
+  bookings              BookingRequest[]
+  reviews               Review[]
+}
+
+model BookingRequest {
+  id                 String           @id @default(cuid())
+  bookingCode        String           @unique
+  travelerId         String
+  hostId             String
+  date               String           // YYYY-MM-DD
+  startTime          String           // HH:mm
+  durationHours      Int
+  guests             Int
+  totalCny           Int
+  depositCny         Int              @default(0)
+  balanceCny         Int              @default(0)
+  displayCurrency    String           @default("CNY")
+  notes              String           @default("")
+  // SUBMITTED | CONFIRMED | DEPOSIT_PAID | BALANCE_PAID | DISPUTED | COMPLETED | CANCELLED | REFUNDED
+  status             String           @default("SUBMITTED")
+  // NONE | DEPOSIT_HELD | FULL_HELD | DISPUTED_FROZEN | RELEASED_TO_HOST | REFUNDED
+  escrowStatus       String           @default("NONE")
+  meetingPointEn     String           @default("")
+  meetingPointZh     String           @default("")
+  driverNoteZh       String           @default("")
+  disputeReason      String           @default("")
+  refundAmountCny    Int              @default(0)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  traveler           User             @relation("TravelerBookings", fields: [travelerId], references: [id])
+  host               HostProfile      @relation(fields: [hostId], references: [id])
+  review             Review?
+  messages           BookingMessage[]
+}
+
+model BookingMessage {
+  id         String         @id @default(cuid())
+  bookingId  String
+  senderId   String
+  senderRole String         // TRAVELER | HOST | ADMIN
+  content    String
+  createdAt  DateTime       @default(now())
+
+  booking    BookingRequest @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  sender     User           @relation(fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id         String         @id @default(cuid())
+  bookingId  String         @unique
+  hostId     String
+  travelerId String
+  rating     Int
+  commentEn  String
+  commentZh  String
+  createdAt  DateTime       @default(now())
+
+  booking    BookingRequest @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  host       HostProfile    @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  traveler   User           @relation(fields: [travelerId], references: [id], onDelete: Cascade)
+}
+
+model TravelGuide {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  cityId         String?
+  category       String   // CITY | PAYMENT | VISA | TRANSPORT | CONNECTIVITY
+  titleEn        String
+  titleZh        String
+  summaryEn      String
+  summaryZh      String
+  contentEn      String
+  contentZh      String
+  readingMinutes Int      @default(5)
+  updatedAt      DateTime @updatedAt
+
+  city           City?    @relation(fields: [cityId], references: [id])
+}
+
+model ConciergeInquiry {
+  id        String   @id @default(cuid())
+  email     String
+  topic     String
+  message   String
+  status    String   @default("OPEN") // OPEN | REPLIED
+  replyNote String   @default("")
+  createdAt DateTime @default(now())
+}

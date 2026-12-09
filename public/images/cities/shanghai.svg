@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <defs>
+    <linearGradient id="bg-shanghai" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <radialGradient id="sun-shanghai" cx="78%" cy="24%" r="36%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#bg-shanghai)"/>
+  <circle cx="465" cy="98" r="95" fill="url(#sun-shanghai)"/>
+  <circle cx="465" cy="98" r="38" fill="#F59E0B" opacity="0.9"/>
+  
+      <rect x="65" y="210" width="38" height="190" rx="4" fill="#0F172A" opacity="0.82"/>
+      <rect x="115" y="165" width="46" height="235" rx="4" fill="#1E293B" opacity="0.9"/>
+      <path d="M220 400 L220 190 L228 95 L236 190 L236 400 Z" fill="#0F172A"/>
+      <circle cx="228" cy="185" r="24" fill="#F59E0B"/>
+      <circle cx="228" cy="185" r="15" fill="#FDE68A"/>
+      <circle cx="228" cy="128" r="13" fill="#F59E0B"/>
+      <path d="M310 400 L330 108 L368 108 L385 400 Z" fill="#1E293B" opacity="0.92"/>
+      <path d="M402 400 L424 148 L458 160 L470 400 Z" fill="#0F172A" opacity="0.86"/>
+      <rect x="490" y="215" width="54" height="185" rx="4" fill="#1E293B" opacity="0.78"/>
+    
+  <rect x="28" y="28" width="210" height="32" rx="16" fill="#0F172A" fill-opacity="0.38"/>
+  <text x="44" y="49" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4" fill="#FAF7F2">SHANGHAI · 上海</text>
+  <text x="32" y="378" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#FAF7F2" opacity="0.92">Art Deco Lanes &amp; Bund Skyline</text>
+</svg>

@@ -1,0 +1,197 @@
+export const LOCALES = ["en", "zh-CN"] as const;
+export type Locale = (typeof LOCALES)[number];
+
+export function normalizeLocale(input?: string): Locale {
+  return input === "zh-CN" ? "zh-CN" : "en";
+}
+
+export const HOST_TIER_LABELS: Record<
+  string,
+  { en: string; "zh-CN": string; badgeTone: string; descEn: string; descZh: string }
+> = {
+  LICENSED_GUIDE: {
+    en: "PRC-Licensed Tour Guide",
+    "zh-CN": "国家持证导游",
+    badgeTone: "bg-indigo-50 text-indigo-800 border-indigo-200",
+    descEn:
+      "Holds an official PRC Tour Guide Certificate—legally qualified for in-depth commentary inside regulated monuments & museums.",
+    descZh:
+      "持有国家导游资格证，可在故宫、博物馆等法定管控景区内合规提供深度历史讲解。",
+  },
+  LOCAL_COMPANION: {
+    en: "Vetted Local Companion",
+    "zh-CN": "认证本地陪伴者",
+    badgeTone: "bg-amber-50 text-amber-900 border-amber-200",
+    descEn:
+      "Manually interviewed local friend for neighborhood walks, authentic dining, translation, and everyday logistics.",
+    descZh:
+      "经平台实名面试的本地朋友，擅长街区漫步、地道寻味、商务陪同与无现金生活协助。",
+  },
+};
+
+export const SPECIALTY_LABELS: Record<string, { en: string; "zh-CN": string }> = {
+  food: { en: "Food & Night Markets", "zh-CN": "地道美食" },
+  history: { en: "History & Museums", "zh-CN": "历史与博物馆" },
+  "city-walk": { en: "City Walks", "zh-CN": "城市漫步" },
+  culture: { en: "Local Culture", "zh-CN": "人文民俗" },
+  architecture: { en: "Architecture", "zh-CN": "建筑美学" },
+  business: { en: "Business & Interpretation", "zh-CN": "商务口译" },
+  family: { en: "Family-Friendly", "zh-CN": "亲子出行" },
+  "first-visit": { en: "First-Time China", "zh-CN": "首次来华" },
+  photography: { en: "Photography", "zh-CN": "纪实摄影" },
+  nature: { en: "Nature & Trails", "zh-CN": "自然与徒步" },
+  nightlife: { en: "Nightlife", "zh-CN": "夜色生活" },
+};
+
+export const STATUS_LABELS: Record<
+  string,
+  { en: string; "zh-CN": string; tone: string }
+> = {
+  SUBMITTED: {
+    en: "Pending Host Acceptance",
+    "zh-CN": "待向导确认档期",
+    tone: "bg-blue-50 text-blue-700 border-blue-200",
+  },
+  CONFIRMED: {
+    en: "Confirmed · Pay 30% Deposit",
+    "zh-CN": "向导已接单 · 待付 30% 定金",
+    tone: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
+  DEPOSIT_PAID: {
+    en: "30% Deposit Locked · Taxi Card Ready",
+    "zh-CN": "30% 定金已锁档 · 打车卡已解锁",
+    tone: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  BALANCE_PAID: {
+    en: "100% Held in Platform Escrow",
+    "zh-CN": "尾款已付 · 平台担保托管中",
+    tone: "bg-teal-50 text-teal-800 border-teal-200",
+  },
+  DISPUTED: {
+    en: "Dispute Open · Escrow Frozen",
+    "zh-CN": "争议申诉中 · 托管款已冻结",
+    tone: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+  COMPLETED: {
+    en: "Completed · Released to Host",
+    "zh-CN": "体验完成 · 已结算给向导",
+    tone: "bg-slate-100 text-slate-700 border-slate-200",
+  },
+  CANCELLED: {
+    en: "Cancelled",
+    "zh-CN": "已取消",
+    tone: "bg-zinc-100 text-zinc-600 border-zinc-200",
+  },
+  REFUNDED: {
+    en: "Refunded",
+    "zh-CN": "已退款",
+    tone: "bg-purple-50 text-purple-700 border-purple-200",
+  },
+};
+
+export const ESCROW_LABELS: Record<string, { en: string; "zh-CN": string }> = {
+  NONE: { en: "No funds held yet", "zh-CN": "暂未收款（0 元意向单）" },
+  DEPOSIT_HELD: { en: "30% Deposit Held in Escrow", "zh-CN": "30% 定金由平台担保托管" },
+  FULL_HELD: { en: "100% Held in Escrow (Protected)", "zh-CN": "全款 100% 由平台担保托管（玩完无异议再打款）" },
+  DISPUTED_FROZEN: { en: "Escrow Frozen Pending Review", "zh-CN": "托管资金已冻结，等待客服裁决退款" },
+  RELEASED_TO_HOST: { en: "Settled & Released to Host", "zh-CN": "已安全结算并放款给向导" },
+  REFUNDED: { en: "Refund Processed", "zh-CN": "已按规则原路退款" },
+};
+
+export const DICT = {
+  en: {
+    brand: "ChinMate",
+    brandTag: "A local's knowledge, a buddy's warmth",
+    nav: {
+      hosts: "Explore Hosts",
+      planner: "AI Trip Planner",
+      guides: "China Guides",
+      howItWorks: "How It Works",
+      bookings: "My Bookings",
+      hostDashboard: "Host Workspace",
+      admin: "Admin Console",
+      login: "Log in",
+      logout: "Log out",
+    },
+    hero: {
+      badge: "CURATED LAUNCH CITIES: SHANGHAI · BEIJING · CHANGSHA",
+      titleLine1: "Explore China",
+      titleLine2: "with a vetted local buddy",
+      subtitle:
+        "Connect with PRC-Licensed Tour Guides and manually vetted Local Companions. Zero upfront fee to inquire, 30% deposit to lock, and 100% platform escrow protection.",
+      allCities: "All 3 launch cities",
+      datePlaceholder: "Date (optional)",
+      findHost: "Find a Host",
+      aiCta: "Not sure who to pick? Try AI Trip & Host Matcher",
+    },
+    sections: {
+      featuredHosts: "Meet your vetted local Hosts",
+      featuredHostsSub:
+        "Clear separation of PRC-Licensed Tour Guides & Local Companions · Zero shopping kickbacks.",
+      viewAllHosts: "Browse all Hosts",
+      useCasesEyebrow: "YOUR VISIT, YOUR WAY",
+      useCasesTitle: "Personal experiences shaped around your trip",
+      howEyebrow: "HOW BOOKING & ESCROW WORK",
+      howTitle: "0 upfront to inquire, 30% deposit to lock, escrow-protected payout",
+      citiesEyebrow: "3 LAUNCH CITIES",
+      citiesTitle: "Shanghai, Beijing & Changsha — Hosts + Guides in one place",
+      trustEyebrow: "PLATFORM ESCROW & TRANSPARENCY",
+      trustTitle: "Built to protect both travelers and local Hosts",
+    },
+    footer: {
+      disclaimer:
+        "ChinMate is an independent coordination platform distinguishing PRC-Licensed Tour Guides from Vetted Local Companions. Online fees cover Host time only—tickets, meals, and transit are paid directly at actual local cost with zero kickbacks.",
+      settledNote: "Display prices convert dynamically; final settlement is anchored transparently in CNY.",
+      safety: "Safety & Escrow",
+      refund: "72h Cancellation & Refunds",
+      howItWorks: "How It Works",
+    },
+  },
+  "zh-CN": {
+    brand: "ChinMate · 同行中国",
+    brandTag: "本地人的见识，老朋友的温度",
+    nav: {
+      hosts: "探索向导",
+      planner: "AI 智能规划",
+      guides: "入境攻略",
+      howItWorks: "预约与担保",
+      bookings: "我的预约",
+      hostDashboard: "向导工作台",
+      admin: "运营后台",
+      login: "登录 / 切换身份",
+      logout: "退出登录",
+    },
+    hero: {
+      badge: "首批精选 3 城：上海 · 北京 · 长沙 ｜ 平台担保托管",
+      titleLine1: "和靠谱本地朋友",
+      titleLine2: "真正看懂中国",
+      subtitle:
+        "严选「国家持证导游」与「认证本地陪伴者」，全程零购物回扣、费用彻底分离。0 元提交请求 → 30% 定金锁档拿双语打车卡 → 尾款进平台担保托管，玩完满意再结算给向导。",
+      allCities: "全部 3 座精选城市",
+      datePlaceholder: "出行日期（选填）",
+      findHost: "寻找向导",
+      aiCta: "不知道怎么选？试试 AI 智能向导匹配与行程规划",
+    },
+    sections: {
+      featuredHosts: "认识严选本地向导（持证分层 · 零回扣）",
+      featuredHostsSub: "聚焦上海、北京、长沙，门票餐费现场原价自付，绝无隐形加价。",
+      viewAllHosts: "查看全部向导",
+      useCasesEyebrow: "按你的节奏出行",
+      useCasesTitle: "持证导游与本地陪伴者各司其职",
+      howEyebrow: "定金锁档 + 平台担保托管",
+      howTitle: "既降低游客首单压力，又保护向导不白跑",
+      citiesEyebrow: "首批聚焦 3 城",
+      citiesTitle: "上海、北京、长沙一站式向导与本地攻略",
+      trustEyebrow: "担保托管与极简退改",
+      trustTitle: "钱先托管在平台，玩完无异议才打款给向导",
+    },
+    footer: {
+      disclaimer:
+        "ChinMate（同行中国）是独立预约撮合平台，明确区分「国家持证导游」与「认证本地陪伴者」；线上仅收向导时间费，门票餐费与交通现场按原价自付，严禁购物回扣。",
+      settledNote: "前端支持 8 种货币实时参考换算，底层定金、尾款与退款统一以人民币（CNY）精准核算。",
+      safety: "安全与担保托管机制",
+      refund: "极简 72h 两档退改规则",
+      howItWorks: "完整预约流程",
+    },
+  },
+} as const;
