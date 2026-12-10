@@ -33,6 +33,13 @@ const { mockCookieStore, mockPrisma } = vi.hoisted(() => {
       create: vi.fn(),
       update: vi.fn(),
     },
+    bookingOperationIdempotency: {
+      findUnique: vi.fn(),
+      create: vi.fn(),
+    },
+    bookingAuditEvent: {
+      create: vi.fn(),
+    },
   };
   mockPrisma.$transaction.mockImplementation(
     async (cb: (tx: typeof mockPrisma) => Promise<unknown>) => cb(mockPrisma)
@@ -534,9 +541,18 @@ describe("Batch 1: API Security Controls", () => {
       id: "booking-1",
       travelerId: "trav-A",
       status: "CONFIRMED",
+      escrowStatus: "NONE",
       totalCny: 640,
       depositCny: 192,
       balanceCny: 448,
+      paidAmountCny: 0,
+      paidAmountBackfillUncertain: false,
+      refundAmountCny: 0,
+      disputeOutcome: "NONE",
+      cancelRequestStatus: "NONE",
+      settledBy: null,
+      settledAt: null,
+      settlementNote: "",
       date: "2026-12-25",
       startTime: "09:00",
       host: {
@@ -671,17 +687,24 @@ describe("Batch 1: API Security Controls", () => {
         role: "TRAVELER",
       });
       mockPrisma.bookingRequest.findUnique.mockResolvedValue(sampleBooking);
+      mockPrisma.bookingOperationIdempotency.findUnique.mockResolvedValue(null);
+      mockPrisma.bookingOperationIdempotency.create.mockResolvedValue({ id: "op-rec-1" });
+      mockPrisma.bookingAuditEvent.create.mockResolvedValue({ id: "aud-1" });
       mockPrisma.bookingRequest.update.mockResolvedValue({
         ...sampleBooking,
         status: "DEPOSIT_PAID",
         escrowStatus: "DEPOSIT_HELD",
+        paidAmountCny: 192,
       });
 
       const req = new Request(
         "https://chinmate.netlify.app/api/bookings/booking-1/status",
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": "batch1-demo-deposit-key-0001",
+          },
           body: JSON.stringify({ nextStatus: "DEPOSIT_PAID" }),
         }
       );

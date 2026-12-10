@@ -38,6 +38,11 @@ async function main() {
 
   console.log("Seeding ChinMate demo dataset (verified isolated test DB only)...");
 
+  // Note: BookingOperationIdempotency and BookingAuditEvent are append-only
+  // (protected by ON DELETE RESTRICT and BEFORE UPDATE/DELETE triggers).
+  // A test database that already contains immutable audit/idempotency records
+  // cannot be reset via plain BookingRequest.deleteMany() (--force); recreate a
+  // fresh isolated test database instead rather than weakening immutability rules.
   await prisma.bookingMessage.deleteMany();
   await prisma.review.deleteMany();
   await prisma.bookingRequest.deleteMany();
@@ -424,6 +429,7 @@ async function main() {
       totalCny: 640,
       depositCny: 192,
       balanceCny: 448,
+      paidAmountCny: 640,
       displayCurrency: "USD",
       notes: "Art Deco lanes and non-touristy local lunch.",
       status: "COMPLETED",
@@ -460,6 +466,7 @@ async function main() {
       totalCny: 1000,
       depositCny: 300,
       balanceCny: 700,
+      paidAmountCny: 1000,
       displayCurrency: "EUR",
       notes: "Forbidden City inside narrative for family of 3.",
       status: "COMPLETED",
@@ -549,6 +556,7 @@ async function main() {
       totalCny: 640,
       depositCny: 192,
       balanceCny: 448,
+      paidAmountCny: 192,
       displayCurrency: "USD",
       notes: "Morning French Concession walk + local breakfast!",
       status: "DEPOSIT_PAID",
@@ -591,6 +599,7 @@ async function main() {
       totalCny: 800,
       depositCny: 240,
       balanceCny: 560,
+      paidAmountCny: 800,
       displayCurrency: "USD",
       notes: "Forbidden City morning visit & official audio-guide prep with Cultural Companion.",
       status: "BALANCE_PAID",

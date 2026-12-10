@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { isDemoAuthEnabled } from "@/lib/runtime-mode";
 import { Locale, normalizeLocale } from "@/lib/i18n";
 import { AdminConsoleClient } from "@/components/AdminConsoleClient";
 
@@ -14,6 +15,7 @@ export default async function AdminPage({
   const l: Locale = normalizeLocale(locale);
   const isZh = l === "zh-CN";
   const user = await getCurrentUser();
+  const demoAuthEnabled = isDemoAuthEnabled();
 
   if (!user || user.role !== "ADMIN") {
     return (
@@ -22,15 +24,25 @@ export default async function AdminPage({
           {isZh ? "需要管理员权限访问运营后台" : "Admin Access Required"}
         </h1>
         <p className="mt-2 text-sm text-[#4B587C]">
-          {isZh
-            ? "请在登录页点击“运营后台登录”一键体验预约状态机流转、向导上下架和人工咨询工单。"
-            : "Use the one-click Demo Admin button on the login page to manage booking state transitions, host screening, and concierge inquiries."}
+          {demoAuthEnabled
+            ? isZh
+              ? "请在登录页使用演示管理员账号登录，体验争议裁决、Host 取消审批、独立模拟结算与历史核账。"
+              : "Use the Demo Admin login on the sign-in page to review disputes, Host cancel requests, independent simulated settlements, and reconciliations."
+            : isZh
+            ? "请使用管理员账号登录，以处理争议裁决、向导取消审批、资金核账与咨询工单。"
+            : "Sign in with an administrator account to handle dispute arbitration, Host cancel reviews, reconciliations, and inquiries."}
         </p>
         <Link
           href={`/${l}/login?next=/${l}/admin`}
           className="mt-6 inline-block rounded-full bg-[#13224A] px-6 py-3 text-sm font-bold text-white"
         >
-          {isZh ? "前往管理员登录" : "Log in as Demo Admin"}
+          {demoAuthEnabled
+            ? isZh
+              ? "前往登录（演示环境支持管理员切换）"
+              : "Go to Log in (Demo Admin Available)"
+            : isZh
+            ? "前往管理员登录"
+            : "Log in as Admin"}
         </Link>
       </div>
     );
@@ -69,14 +81,52 @@ export default async function AdminPage({
         </h1>
         <p className="mt-1.5 text-sm text-[#4B587C]">
           {isZh
-            ? "在这里可以演练完整的双边预约状态机流转（SUBMITTED → REVIEWING → CONFIRMED → PAID → COMPLETED）、管理向导审核状态并处理游客咨询。"
-            : "Drive the booking state machine end-to-end, manage Host approval status, and review incoming concierge inquiries."}
+            ? "三维独立状态管理：履约状态（SUBMITTED → CONFIRMED → DEPOSIT_PAID → BALANCE_PAID → COMPLETED / DISPUTED → DISPUTE_RESOLVED / CANCELLED）、争议裁决结果与服务端模拟资金状态分离，支持 Host 取消审批、历史金额核账与独立结算确认。"
+            : "3-dimensional operations console separating fulfillment status (SUBMITTED → CONFIRMED → DEPOSIT_PAID → BALANCE_PAID → COMPLETED / DISPUTED → DISPUTE_RESOLVED / CANCELLED), dispute outcome, and simulated funds state."}
         </p>
       </div>
 
       <AdminConsoleClient
         locale={l}
-        initialBookings={bookings}
+        initialBookings={bookings.map((b) => ({
+          id: b.id,
+          bookingCode: b.bookingCode,
+          date: b.date,
+          startTime: b.startTime,
+          durationHours: b.durationHours,
+          guests: b.guests,
+          totalCny: b.totalCny,
+          depositCny: b.depositCny,
+          balanceCny: b.balanceCny,
+          paidAmountCny: b.paidAmountCny,
+          paidAmountBackfillUncertain: b.paidAmountBackfillUncertain,
+          status: b.status,
+          escrowStatus: b.escrowStatus,
+          disputeReason: b.disputeReason,
+          disputeOutcome: b.disputeOutcome,
+          disputeResolutionNote: b.disputeResolutionNote,
+          disputeResolvedBy: b.disputeResolvedBy,
+          disputeResolvedAt: b.disputeResolvedAt
+            ? b.disputeResolvedAt.toISOString()
+            : null,
+          refundAmountCny: b.refundAmountCny,
+          cancelRequestStatus: b.cancelRequestStatus,
+          cancelRequestReason: b.cancelRequestReason,
+          cancelReviewedBy: b.cancelReviewedBy,
+          cancelReviewedAt: b.cancelReviewedAt
+            ? b.cancelReviewedAt.toISOString()
+            : null,
+          cancelReviewNote: b.cancelReviewNote,
+          reassignmentRequired: b.reassignmentRequired,
+          settledBy: b.settledBy,
+          settledAt: b.settledAt ? b.settledAt.toISOString() : null,
+          settlementNote: b.settlementNote,
+          reconciledBy: b.reconciledBy,
+          reconciledAt: b.reconciledAt ? b.reconciledAt.toISOString() : null,
+          reconciliationNote: b.reconciliationNote,
+          traveler: b.traveler,
+          host: b.host,
+        }))}
         initialHosts={hosts}
         initialInquiries={inquiries.map((i) => ({
           ...i,

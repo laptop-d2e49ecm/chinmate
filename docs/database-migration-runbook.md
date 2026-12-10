@@ -10,7 +10,7 @@
 | :--- | :---: | :---: | :--- |
 | `prisma/migrations/0001_init` | Batch 3 | **已生成（含显式 `BEGIN/COMMIT`，待审批后 Baseline 标记）** | 原始 `HEAD` 全量 8 张表基线 DDL（不含 Batch 3 字段与索引） |
 | `prisma/migrations/0002_booking_idempotency_and_indexes` | Batch 3 | **已生成（含显式 `BEGIN/COMMIT`，待审批后发布）** | 三步无损新增 `BookingRequest.idempotencyKey`、回填旧行、加 `(travelerId, idempotencyKey)` 复合唯一键与 `(hostId, date, status)` 索引 |
-| `prisma/migrations/0003_booking_dispute_and_cancel_request` | Batch 2 | 预留（尚未生成） | 履约/争议裁决/资金状态解耦、`paidAmountCny`（模拟实付）与 Host 取消申请审批字段 |
+| `prisma/migrations/0003_booking_dispute_and_cancel_request` | Batch 2 | **已生成（含显式 `BEGIN/COMMIT`，26 条 CHECK + 不可变触发器，待审批后发布）** | 履约/争议/模拟资金三维度解耦、`paidAmountCny`（累计模拟实付）、Host 取消申请审批、不可变操作幂等表与审计表 |
 | `prisma/migrations/0004_host_vetting_and_notification_jobs` | Batch 4 | 预留（尚未生成） | `HostProfile` 默认值与独立身份核验字段、`NotificationJob` 持久化通知任务表 |
 
 ---
@@ -129,7 +129,68 @@ pnpm exec prisma migrate diff --from-url "$env:DATABASE_URL" --to-schema-datamod
 
 ---
 
-## 六、独立集成测试数据库默认 Host 限制
+## 六、Batch 2（`0003`）迁移前全量只读预检与历史核账 SOP
+
+### 1. 执行 `0003` 前必跑的 6 项只读预检 SQL
+在执行 `0003_booking_dispute_and_cancel_request` 前，必须在目标库运行以下全部 6 条只读查询（其中枚举白名单与最终 PostgreSQL `CHECK` 约束 100% 一致，且显式检查 `IS NULL` 与 `BIGINT` 防溢出）：
+
+```sql
+-- 0) 核验目标库实际 NOT NULL 定义（预期全部 is_nullable = 'NO'）
+SELECT column_name, is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name = 'BookingRequest'
+  AND column_name IN ('status','escrowStatus','totalCny','depositCny','balanceCny','refundAmountCny')
+ORDER BY column_name;
+
+-- 1) 拆分金额不等或存在 NULL（BIGINT 防 INT4 加法溢出）
+SELECT COUNT(*) AS split_mismatch_or_null_cnt
+FROM "BookingRequest"
+WHERE "totalCny" IS NULL
+   OR "depositCny" IS NULL
+   OR "balanceCny" IS NULL
+   OR "totalCny"::BIGINT <> ("depositCny"::BIGINT + "balanceCny"::BIGINT);
+
+-- 2) 负金额或 NULL
+SELECT COUNT(*) AS negative_or_null_amount_cnt
+FROM "BookingRequest"
+WHERE "totalCny" IS NULL OR "totalCny" < 0
+   OR "depositCny" IS NULL OR "depositCny" < 0
+   OR "balanceCny" IS NULL OR "balanceCny" < 0
+   OR "refundAmountCny" IS NULL OR "refundAmountCny" < 0;
+
+-- 3) 退款超过订单总价或 NULL
+SELECT COUNT(*) AS refund_gt_total_cnt
+FROM "BookingRequest"
+WHERE "refundAmountCny" IS NULL OR "totalCny" IS NULL OR "refundAmountCny" > "totalCny";
+
+-- 4) 非法或 NULL status（与 chk_booking_status_valid 完全一致）
+SELECT COUNT(*) AS invalid_or_null_status_cnt
+FROM "BookingRequest"
+WHERE "status" IS NULL
+   OR "status" NOT IN (
+     'SUBMITTED','CONFIRMED','DEPOSIT_PAID','BALANCE_PAID',
+     'DISPUTED','DISPUTE_RESOLVED','COMPLETED','CANCELLED','REFUNDED'
+   );
+
+-- 5) 非法或 NULL escrowStatus（与 chk_booking_escrow_status_valid 完全一致）
+SELECT COUNT(*) AS invalid_or_null_escrow_cnt
+FROM "BookingRequest"
+WHERE "escrowStatus" IS NULL
+   OR "escrowStatus" NOT IN (
+     'NONE','DEPOSIT_HELD','FULL_HELD','DISPUTED_FROZEN',
+     'PENDING_SETTLEMENT','PARTIALLY_REFUNDED_PENDING_SETTLEMENT',
+     'RELEASED_TO_HOST','REFUNDED'
+   );
+```
+
+- **异常处理流程**：任一项计数 `> 0` 或列允许 `NULL` 时，**立即中止 `0003` 发布**；导出异常订单 `id`/`bookingCode` 清单由人工核查并提交独立审批修复工单，复跑全部 6 项预检确认归零后再部署。**严禁 `0003` 迁移脚本静默篡改历史 `totalCny`/`depositCny`/`balanceCny`/`refundAmountCny`**。
+- **历史不确定订单核账 SOP**：`0003` 回填中除 5 组明确无歧义组合外，其余历史行均标记 `paidAmountBackfillUncertain = true`（`paidAmountCny` 仅暂填 `refundAmountCny` 作为满足 `CHECK` 的临时数学占位值，绝非已证明实付），系统阻断全部 12 个常规业务动作；仅可由管理员凭可信历史证据通过 `ADMIN_RECONCILE_HISTORICAL_PAYMENT` 核账并通过多维一致性检查后解除阻断。
+- **测试库 Seed 重置运维说明**：`BookingOperationIdempotency` 与 `BookingAuditEvent` 受 `ON DELETE RESTRICT`（及 `ON UPDATE RESTRICT`）外键与 `BEFORE UPDATE OR DELETE` 不可变触发器保护。已产生不可变审计/幂等记录的测试数据库**不能**通过普通 `BookingRequest.deleteMany()`（即 `seed.ts --force`）清空重置，必须通过重建独立测试数据库完成重置；严禁为便于重置而削弱不可变触发器或外键 `RESTRICT` 策略。
+
+---
+
+## 七、独立集成测试数据库默认 Host 限制
 
 真实 PostgreSQL 并发/幂等集成测试（`tests/booking-concurrency.integration.test.ts`）通过 `verifyIsolatedIntegrationTestDatabase(process.env)` 实施严格防护：
 - **默认 Host 限制**：仅允许本地回环地址（`127.0.0.1`、`localhost`、`::1` / `[::1]`）；任何非本地 Host 默认以 `TEST_DB_NON_LOCAL_HOST_FORBIDDEN` 拒绝，防止误连远程云数据库（如 AWS RDS、Neon、Render 等）。

@@ -5,6 +5,10 @@ import {
   BookingHttpError,
   createBookingRequest,
 } from "@/lib/booking-service";
+import {
+  BookingStatusHttpError,
+  transitionBookingStatus,
+} from "@/lib/booking-status-service";
 import { verifyIsolatedIntegrationTestDatabase } from "@/lib/runtime-mode";
 
 /**
@@ -153,19 +157,37 @@ describe.skipIf(!testDbCheck.ok)(
     });
 
     afterAll(async () => {
+      // Only clean up non-audited booking rows; audited/idempotency-protected rows
+      // are intentionally immutable (ON DELETE RESTRICT + triggers) and live inside
+      // the disposable isolated test DB.
       const hostIds = [host1Id, host2Id].filter(Boolean);
       if (hostIds.length > 0) {
-        await pg.bookingRequest.deleteMany({ where: { hostId: { in: hostIds } } });
-        await pg.hostProfile.deleteMany({ where: { id: { in: hostIds } } });
+        const auditedBookingIds = await pg.bookingOperationIdempotency.findMany({
+          select: { bookingId: true },
+        });
+        const protectedIds = auditedBookingIds.map((r) => r.bookingId);
+        await pg.bookingRequest.deleteMany({
+          where: {
+            hostId: { in: hostIds },
+            ...(protectedIds.length > 0 ? { id: { notIn: protectedIds } } : {}),
+          },
+        });
+        if (protectedIds.length === 0) {
+          await pg.hostProfile.deleteMany({ where: { id: { in: hostIds } } });
+          if (cityId) {
+            await pg.city.deleteMany({ where: { id: cityId } });
+          }
+          await pg.user.deleteMany({
+            where: {
+              id: {
+                in: [host1UserId, host2UserId, travAId, travBId].filter(
+                  Boolean
+                ),
+              },
+            },
+          });
+        }
       }
-      if (cityId) {
-        await pg.city.deleteMany({ where: { id: cityId } });
-      }
-      await pg.user.deleteMany({
-        where: {
-          id: { in: [host1UserId, host2UserId, travAId, travBId].filter(Boolean) },
-        },
-      });
       await pg.$disconnect();
     });
 
@@ -398,6 +420,203 @@ describe.skipIf(!testDbCheck.ok)(
         status: 400,
         code: "PAST_SERVICE_TIME",
       });
+    });
+
+    it("Batch 2 PG: enforces append-only triggers on BookingAuditEvent & BookingOperationIdempotency and ON DELETE RESTRICT on BookingRequest", async () => {
+      const bk = await pg.bookingRequest.create({
+        data: {
+          bookingCode: `CM-202606-IMM${runTag.slice(0, 3).toUpperCase()}`,
+          travelerId: travAId,
+          hostId: host1Id,
+          idempotencyKey: `pg-b2-imm-create-${runTag}`,
+          date: "2026-07-01",
+          startTime: "09:00",
+          durationHours: 4,
+          guests: 2,
+          totalCny: 640,
+          depositCny: 192,
+          balanceCny: 448,
+          paidAmountCny: 640,
+          status: "BALANCE_PAID",
+          escrowStatus: "FULL_HELD",
+        },
+      });
+
+      const comp = await transitionBookingStatus(pg, {
+        bookingId: bk.id,
+        actor: { id: travAId, role: "TRAVELER" },
+        action: "TRAVELER_CONFIRM_COMPLETION",
+        idempotencyKey: `pg-b2-comp-key-${runTag}`,
+        now: DETERMINISTIC_NOW,
+      });
+      expect(comp.status).toBe(200);
+      expect(comp.body.booking.status).toBe("COMPLETED");
+      expect(comp.body.booking.escrowStatus).toBe("RELEASED_TO_HOST");
+      expect(comp.body.booking.settledBy).toBeNull();
+      expect(comp.body.booking.settledAt).toBeNull();
+      expect(comp.body.auditEvents).toHaveLength(2);
+
+      // 1. UPDATE / DELETE on BookingAuditEvent MUST fail with trigger SQLSTATE 55000
+      await expect(
+        pg.$executeRaw`UPDATE "BookingAuditEvent" SET "note" = 'tampered' WHERE "bookingId" = ${bk.id}`
+      ).rejects.toThrow(/append-only|55000/i);
+      await expect(
+        pg.$executeRaw`DELETE FROM "BookingAuditEvent" WHERE "bookingId" = ${bk.id}`
+      ).rejects.toThrow(/append-only|55000/i);
+
+      // 2. UPDATE / DELETE on BookingOperationIdempotency MUST fail with trigger SQLSTATE 55000
+      await expect(
+        pg.$executeRaw`UPDATE "BookingOperationIdempotency" SET "responseStatus" = 500 WHERE "bookingId" = ${bk.id}`
+      ).rejects.toThrow(/append-only|55000/i);
+      await expect(
+        pg.$executeRaw`DELETE FROM "BookingOperationIdempotency" WHERE "bookingId" = ${bk.id}`
+      ).rejects.toThrow(/append-only|55000/i);
+
+      // 3. DELETE on BookingRequest with linked audit/idempotency MUST fail with ON DELETE RESTRICT (23503)
+      await expect(
+        pg.bookingRequest.delete({ where: { id: bk.id } })
+      ).rejects.toThrow(/foreign key constraint|23503/i);
+
+      // 4. Inserting BookingAuditEvent with nonexistent operationId MUST fail FK (23503)
+      await expect(
+        pg.bookingAuditEvent.create({
+          data: {
+            bookingId: bk.id,
+            operationId: "op_nonexistent_fk_check",
+            eventType: "FULFILLMENT_CONFIRMED",
+            dimension: "FULFILLMENT",
+            actorId: travAId,
+            actorRole: "TRAVELER",
+          },
+        })
+      ).rejects.toThrow(/foreign key constraint|23503/i);
+    });
+
+    it("Batch 2 PG: serializes concurrent TRAVELER_CANCEL vs ADMIN_APPROVE_HOST_CANCEL under row lock and preserves DISPUTE_RESOLVED on settlement", async () => {
+      // 1. Concurrent TRAVELER_CANCEL vs ADMIN_APPROVE_HOST_CANCEL on same paid booking with PENDING Host cancel request
+      const bkRace = await pg.bookingRequest.create({
+        data: {
+          bookingCode: `CM-B2-RC-${runTag.slice(0, 4)}`,
+          travelerId: travAId,
+          hostId: host1Id,
+          idempotencyKey: `pg-b2-race-create-${runTag}`,
+          date: "2026-06-10",
+          startTime: "09:00",
+          durationHours: 4,
+          guests: 2,
+          totalCny: 640,
+          depositCny: 192,
+          balanceCny: 448,
+          paidAmountCny: 640,
+          status: "BALANCE_PAID",
+          escrowStatus: "FULL_HELD",
+          cancelRequestStatus: "PENDING",
+          cancelRequestReason: "Host emergency",
+          cancelRequestedAt: DETERMINISTIC_NOW,
+        },
+      });
+
+      const runSafe = async (fn: () => Promise<{ status: number }>) => {
+        try {
+          const r = await fn();
+          return { status: r.status };
+        } catch (err) {
+          if (err instanceof BookingStatusHttpError) {
+            return { status: err.status, code: err.code };
+          }
+          throw err;
+        }
+      };
+
+      const [travOutcome, adminOutcome] = await Promise.all([
+        runSafe(() =>
+          transitionBookingStatus(pg, {
+            bookingId: bkRace.id,
+            actor: { id: travAId, role: "TRAVELER" },
+            action: "TRAVELER_CANCEL",
+            idempotencyKey: `pg-b2-trav-race-${runTag}`,
+            now: DETERMINISTIC_NOW,
+          })
+        ),
+        runSafe(() =>
+          transitionBookingStatus(pg, {
+            bookingId: bkRace.id,
+            actor: { id: "admin-pg-1", role: "ADMIN" },
+            action: "ADMIN_APPROVE_HOST_CANCEL",
+            idempotencyKey: `pg-b2-adm-race-${runTag}`,
+            payload: { reviewNote: "Approved under race test" },
+            now: DETERMINISTIC_NOW,
+          })
+        ),
+      ]);
+
+      const statuses = [travOutcome.status, adminOutcome.status].sort();
+      expect(statuses).toEqual([200, 409]);
+
+      const finalRow = await pg.bookingRequest.findUniqueOrThrow({
+        where: { id: bkRace.id },
+      });
+      expect(finalRow.status).toBe("CANCELLED");
+      expect(["APPROVED", "SUPERSEDED"]).toContain(finalRow.cancelRequestStatus);
+
+      // 2. Concurrent same-key ADMIN_RESOLVE_DISPUTE (0%) + independent settlement preserving DISPUTE_RESOLVED
+      const bkDisp = await pg.bookingRequest.create({
+        data: {
+          bookingCode: `CM-B2-DP-${runTag.slice(0, 4)}`,
+          travelerId: travAId,
+          hostId: host2Id,
+          idempotencyKey: `pg-b2-disp-create-${runTag}`,
+          date: "2026-06-18",
+          startTime: "09:00",
+          durationHours: 4,
+          guests: 2,
+          totalCny: 720,
+          depositCny: 216,
+          balanceCny: 504,
+          paidAmountCny: 720,
+          status: "DISPUTED",
+          escrowStatus: "DISPUTED_FROZEN",
+          disputeOutcome: "PENDING",
+          disputeReason: "Late start",
+        },
+      });
+
+      const sharedDisputeKey = `pg-b2-disp-idem-${runTag}`;
+      const [d1, d2] = await Promise.all([
+        transitionBookingStatus(pg, {
+          bookingId: bkDisp.id,
+          actor: { id: "admin-pg-1", role: "ADMIN" },
+          action: "ADMIN_RESOLVE_DISPUTE",
+          idempotencyKey: sharedDisputeKey,
+          payload: { refundPercent: 0, resolutionNote: "Verified full delivery" },
+          now: DETERMINISTIC_NOW,
+        }),
+        transitionBookingStatus(pg, {
+          bookingId: bkDisp.id,
+          actor: { id: "admin-pg-1", role: "ADMIN" },
+          action: "ADMIN_RESOLVE_DISPUTE",
+          idempotencyKey: sharedDisputeKey,
+          payload: { refundPercent: 0, resolutionNote: "Verified full delivery" },
+          now: DETERMINISTIC_NOW,
+        }),
+      ]);
+      expect(d1.status).toBe(200);
+      expect(d2.status).toBe(200);
+      expect(d1.body.operationId).toBe(d2.body.operationId);
+      expect([d1.replayed, d2.replayed].sort()).toEqual([false, true]);
+
+      const settled = await transitionBookingStatus(pg, {
+        bookingId: bkDisp.id,
+        actor: { id: "admin-pg-1", role: "ADMIN" },
+        action: "ADMIN_CONFIRM_SETTLEMENT",
+        idempotencyKey: `pg-b2-settle-key-${runTag}`,
+        payload: { settlementNote: "Independent settlement after 0% ruling" },
+        now: DETERMINISTIC_NOW,
+      });
+      expect(settled.status).toBe(200);
+      expect(settled.body.booking.status).toBe("DISPUTE_RESOLVED");
+      expect(settled.body.booking.escrowStatus).toBe("RELEASED_TO_HOST");
+      expect(settled.body.booking.settledBy).toBe("admin-pg-1");
     });
   }
 );

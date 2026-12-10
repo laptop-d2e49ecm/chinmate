@@ -3,8 +3,9 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { Locale, normalizeLocale } from "@/lib/i18n";
-import { isDemoPaymentsEnabled } from "@/lib/runtime-mode";
+import { isDemoAuthEnabled, isDemoPaymentsEnabled } from "@/lib/runtime-mode";
 import { BookingStatus, evaluateCancelPolicy } from "@/domain/booking";
+import { buildUncertainCancelPolicyPreview } from "@/lib/booking-api-serializer";
 import { BookingsClient } from "@/components/BookingsClient";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export default async function BookingsPage({
   const l: Locale = normalizeLocale(locale);
   const isZh = l === "zh-CN";
   const user = await getCurrentUser();
+  const demoAuthEnabled = isDemoAuthEnabled();
 
   if (!user) {
     return (
@@ -27,14 +29,20 @@ export default async function BookingsPage({
         </h1>
         <p className="mt-2 text-sm text-[#4B587C]">
           {isZh
-            ? "登录后可体验 30% 定金锁档、解锁双语打车卡、支付 70% 担保托管尾款、站内向导聊天以及体验不符争议申诉。"
-            : "Sign in to pay 30% deposit, unlock your bilingual Taxi Card, chat with your Host, and test Platform Escrow protection."}
+            ? "登录后可查看预约进度、与本地 Host 站内沟通行程、了解 72 小时退改规则及争议申诉流程。"
+            : "Sign in to view your booking status, chat safely with your Local Host, and review 72-hour cancellation and dispute policies."}
         </p>
         <Link
           href={`/${l}/login?next=/${l}/bookings`}
           className="mt-6 inline-block rounded-full bg-[#2563EB] px-6 py-3 text-sm font-bold text-white"
         >
-          {isZh ? "前往登录（支持一键 3 身份切换）" : "Go to Log in (One-Click 3-Role Switcher)"}
+          {demoAuthEnabled
+            ? isZh
+              ? "前往登录（演示环境支持身份切换）"
+              : "Go to Log in (Demo Role Switcher Available)"
+            : isZh
+            ? "前往登录"
+            : "Go to Log in"}
         </Link>
       </div>
     );
@@ -62,6 +70,8 @@ export default async function BookingsPage({
     totalCny: r.totalCny,
     depositCny: r.depositCny,
     balanceCny: r.balanceCny,
+    paidAmountCny: r.paidAmountCny,
+    paidAmountBackfillUncertain: r.paidAmountBackfillUncertain,
     displayCurrency: r.displayCurrency,
     notes: r.notes,
     status: r.status,
@@ -70,20 +80,29 @@ export default async function BookingsPage({
     meetingPointZh: r.meetingPointZh,
     driverNoteZh: r.driverNoteZh,
     disputeReason: r.disputeReason,
+    disputeOutcome: r.disputeOutcome,
+    disputeResolutionNote: r.disputeResolutionNote,
     refundAmountCny: r.refundAmountCny,
+    cancelRequestStatus: r.cancelRequestStatus,
+    cancelRequestReason: r.cancelRequestReason,
+    cancelReviewNote: r.cancelReviewNote,
     host: {
       id: r.host.id,
       displayName: r.host.displayName,
       avatarUrl: r.host.avatarUrl,
       city: { nameEn: r.host.city.nameEn, nameZh: r.host.city.nameZh },
     },
-    cancelPolicy: evaluateCancelPolicy({
-      status: r.status as BookingStatus,
-      totalCny: r.totalCny,
-      depositCny: r.depositCny,
-      serviceDate: r.date,
-      startTime: r.startTime,
-    }),
+    cancelPolicy: r.paidAmountBackfillUncertain
+      ? buildUncertainCancelPolicyPreview()
+      : evaluateCancelPolicy({
+          status: r.status as BookingStatus,
+          totalCny: r.totalCny,
+          depositCny: r.depositCny,
+          balanceCny: r.balanceCny,
+          paidAmountCny: r.paidAmountCny,
+          serviceDate: r.date,
+          startTime: r.startTime,
+        }),
     messages: r.messages.map((m) => ({
       ...m,
       createdAt: m.createdAt.toISOString(),

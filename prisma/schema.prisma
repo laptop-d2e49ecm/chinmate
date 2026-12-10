@@ -81,30 +81,100 @@ model BookingRequest {
   startTime          String           // HH:mm
   durationHours      Int
   guests             Int
-  totalCny           Int
-  depositCny         Int              @default(0)
-  balanceCny         Int              @default(0)
-  displayCurrency    String           @default("CNY")
-  notes              String           @default("")
-  // SUBMITTED | CONFIRMED | DEPOSIT_PAID | BALANCE_PAID | DISPUTED | COMPLETED | CANCELLED | REFUNDED
-  status             String           @default("SUBMITTED")
-  // NONE | DEPOSIT_HELD | FULL_HELD | DISPUTED_FROZEN | RELEASED_TO_HOST | REFUNDED
-  escrowStatus       String           @default("NONE")
-  meetingPointEn     String           @default("")
-  meetingPointZh     String           @default("")
-  driverNoteZh       String           @default("")
-  disputeReason      String           @default("")
-  refundAmountCny    Int              @default(0)
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
+  totalCny                    Int
+  depositCny                  Int                           @default(0)
+  balanceCny                  Int                           @default(0)
+  // Server-maintained cumulative simulated paid amount (CNY integer yuan); NOT a real payment ledger
+  paidAmountCny               Int                           @default(0)
+  // True when 0003 backfill could not unambiguously prove paidAmountCny; blocks normal business actions
+  paidAmountBackfillUncertain Boolean                       @default(false)
+  reconciledBy                String?
+  reconciledAt                DateTime?
+  reconciliationNote          String                        @default("")
+  displayCurrency             String                        @default("CNY")
+  notes                       String                        @default("")
+  // Fulfillment status: SUBMITTED | CONFIRMED | DEPOSIT_PAID | BALANCE_PAID | DISPUTED | DISPUTE_RESOLVED | COMPLETED | CANCELLED | REFUNDED (legacy read-only)
+  status                      String                        @default("SUBMITTED")
+  // Simulated funds/escrow status: NONE | DEPOSIT_HELD | FULL_HELD | DISPUTED_FROZEN | PENDING_SETTLEMENT | PARTIALLY_REFUNDED_PENDING_SETTLEMENT | RELEASED_TO_HOST | REFUNDED
+  escrowStatus                String                        @default("NONE")
+  meetingPointEn              String                        @default("")
+  meetingPointZh              String                        @default("")
+  driverNoteZh                String                        @default("")
+  disputeReason               String                        @default("")
+  // Dispute outcome (decoupled): NONE | PENDING | REJECTED_0_PERCENT | PARTIAL_REFUND | FULL_REFUND
+  disputeOutcome              String                        @default("NONE")
+  disputeResolvedBy           String?
+  disputeResolvedAt           DateTime?
+  disputeResolutionNote       String                        @default("")
+  refundAmountCny             Int                           @default(0)
+  // Host cancel request workflow for paid bookings: NONE | PENDING | APPROVED | REJECTED | SUPERSEDED
+  cancelRequestStatus         String                        @default("NONE")
+  cancelRequestReason         String                        @default("")
+  cancelRequestedAt           DateTime?
+  cancelReviewedBy            String?
+  cancelReviewedAt            DateTime?
+  cancelReviewNote            String                        @default("")
+  reassignmentRequired        Boolean                       @default(false)
+  // Admin independent settlement confirmation fields (never populated by Traveler completion)
+  settledBy                   String?
+  settledAt                   DateTime?
+  settlementNote              String                        @default("")
+  createdAt                   DateTime                      @default(now())
+  updatedAt                   DateTime                      @updatedAt
 
-  traveler           User             @relation("TravelerBookings", fields: [travelerId], references: [id])
-  host               HostProfile      @relation(fields: [hostId], references: [id])
-  review             Review?
-  messages           BookingMessage[]
+  traveler                    User                          @relation("TravelerBookings", fields: [travelerId], references: [id])
+  host                        HostProfile                   @relation(fields: [hostId], references: [id])
+  review                      Review?
+  messages                    BookingMessage[]
+  operationIdempotencies      BookingOperationIdempotency[]
+  auditEvents                 BookingAuditEvent[]
 
   @@unique([travelerId, idempotencyKey])
   @@index([hostId, date, status])
+  @@index([cancelRequestStatus])
+}
+
+model BookingOperationIdempotency {
+  id             String              @id @default(cuid())
+  bookingId      String
+  actorId        String
+  actorRole      String              // TRAVELER | HOST | ADMIN
+  action         String
+  idempotencyKey String
+  operationId    String              @unique
+  requestHash    String
+  responseStatus Int
+  responseBody   String
+  createdAt      DateTime            @default(now())
+
+  booking        BookingRequest      @relation(fields: [bookingId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  auditEvents    BookingAuditEvent[]
+
+  @@unique([bookingId, actorId, idempotencyKey])
+  @@index([bookingId, createdAt])
+}
+
+model BookingAuditEvent {
+  id               String                      @id @default(cuid())
+  bookingId        String
+  operationId      String
+  eventType        String
+  dimension        String                      // FULFILLMENT | FUNDS | DISPUTE | CANCEL_REQUEST | RECONCILIATION
+  actorId          String
+  actorRole        String                      // TRAVELER | HOST | ADMIN
+  fromValue        String                      @default("")
+  toValue          String                      @default("")
+  amountCny        Int?
+  isSimulatedFunds Boolean                     @default(false)
+  note             String                      @default("")
+  createdAt        DateTime                    @default(now())
+
+  booking          BookingRequest              @relation(fields: [bookingId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  operation        BookingOperationIdempotency @relation(fields: [operationId], references: [operationId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([bookingId, createdAt])
+  @@index([operationId])
+  @@index([eventType])
 }
 
 model BookingMessage {

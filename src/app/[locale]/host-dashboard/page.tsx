@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Award, BadgeCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { isDemoAuthEnabled } from "@/lib/runtime-mode";
 import { HOST_TIER_LABELS, Locale, normalizeHostTier, normalizeLocale } from "@/lib/i18n";
 import { HostDashboardClient } from "@/components/HostDashboardClient";
 
@@ -15,6 +16,7 @@ export default async function HostDashboardPage({
   const l: Locale = normalizeLocale(locale);
   const isZh = l === "zh-CN";
   const user = await getCurrentUser();
+  const demoAuthEnabled = isDemoAuthEnabled();
 
   if (!user || user.role !== "HOST") {
     return (
@@ -23,15 +25,25 @@ export default async function HostDashboardPage({
           {isZh ? "请使用向导身份登录工作台" : "Sign in as a Host to open Host Workspace"}
         </h1>
         <p className="mt-2 text-sm text-[#4B587C]">
-          {isZh
-            ? "在登录页点击「向导 · Claire」一键体验接单确认、查看平台担保托管资金以及站内直接与游客沟通行程。"
-            : "Click 'Host · Claire' on the login page to accept incoming bookings, chat safely with travelers, and track escrowed payouts."}
+          {demoAuthEnabled
+            ? isZh
+              ? "在登录页点击「向导 · Claire」体验接单确认、查看平台模拟托管资金以及站内直接与游客沟通行程。"
+              : "Use the demo Host option on the login page to accept incoming bookings, chat safely with travelers, and track simulated escrowed payouts."
+            : isZh
+            ? "请使用已认证的本地 Host 账号登录，以处理游客预约、站内沟通及查看托管状态。"
+            : "Sign in with your Host account to manage incoming traveler requests, chat on-platform, and review escrow status."}
         </p>
         <Link
           href={`/${l}/login?next=/${l}/host-dashboard`}
           className="mt-6 inline-block rounded-full bg-amber-600 px-6 py-3 text-sm font-bold text-white"
         >
-          {isZh ? "一键切换为演示向导 Claire" : "Switch to Demo Host (Claire)"}
+          {demoAuthEnabled
+            ? isZh
+              ? "前往登录（演示环境支持向导切换）"
+              : "Go to Log in (Demo Host Available)"
+            : isZh
+            ? "前往向导登录"
+            : "Log in as Host"}
         </Link>
       </div>
     );
@@ -99,7 +111,27 @@ export default async function HostDashboardPage({
       <HostDashboardClient
         locale={l}
         initialBookings={bookings.map((b) => ({
-          ...b,
+          id: b.id,
+          bookingCode: b.bookingCode,
+          date: b.date,
+          startTime: b.startTime,
+          durationHours: b.durationHours,
+          guests: b.guests,
+          totalCny: b.totalCny,
+          depositCny: b.depositCny,
+          balanceCny: b.balanceCny,
+          paidAmountCny: b.paidAmountCny,
+          refundAmountCny: b.refundAmountCny,
+          paidAmountBackfillUncertain: b.paidAmountBackfillUncertain,
+          notes: b.notes,
+          status: b.status,
+          escrowStatus: b.escrowStatus,
+          disputeOutcome: b.disputeOutcome,
+          cancelRequestStatus: b.cancelRequestStatus,
+          cancelRequestReason: b.cancelRequestReason,
+          cancelReviewNote: b.cancelReviewNote,
+          settledAt: b.settledAt ? b.settledAt.toISOString() : null,
+          traveler: b.traveler,
           messages: b.messages.map((m) => ({
             ...m,
             createdAt: m.createdAt.toISOString(),

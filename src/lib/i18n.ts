@@ -97,12 +97,17 @@ export const STATUS_LABELS: Record<
   },
   DISPUTED: {
     en: "Dispute Open · Escrow Frozen",
-    "zh-CN": "争议申诉中 · 托管款已冻结",
+    "zh-CN": "争议审理中 · 托管款已冻结",
     tone: "bg-rose-50 text-rose-700 border-rose-200",
   },
+  DISPUTE_RESOLVED: {
+    en: "Dispute Resolved (Not Auto-Completed)",
+    "zh-CN": "争议已裁决（不自动等同履约完成）",
+    tone: "bg-amber-50 text-amber-800 border-amber-200",
+  },
   COMPLETED: {
-    en: "Completed · Released to Host",
-    "zh-CN": "体验完成 · 已结算给向导",
+    en: "Fulfillment Completed",
+    "zh-CN": "服务履约完成",
     tone: "bg-slate-100 text-slate-700 border-slate-200",
   },
   CANCELLED: {
@@ -111,19 +116,85 @@ export const STATUS_LABELS: Record<
     tone: "bg-zinc-100 text-zinc-600 border-zinc-200",
   },
   REFUNDED: {
-    en: "Refunded",
-    "zh-CN": "已退款",
+    en: "Legacy Refunded (Read-Only)",
+    "zh-CN": "历史已退款终态（只读兼容）",
     tone: "bg-purple-50 text-purple-700 border-purple-200",
   },
 };
 
 export const ESCROW_LABELS: Record<string, { en: string; "zh-CN": string }> = {
-  NONE: { en: "No funds held yet", "zh-CN": "暂未收款（0 元意向单）" },
-  DEPOSIT_HELD: { en: "30% Deposit Held in Escrow", "zh-CN": "30% 定金由平台担保托管" },
-  FULL_HELD: { en: "100% Held in Escrow (Protected)", "zh-CN": "全款 100% 由平台担保托管（玩完无异议再打款）" },
-  DISPUTED_FROZEN: { en: "Escrow Frozen Pending Review", "zh-CN": "托管资金已冻结，等待客服裁决退款" },
-  RELEASED_TO_HOST: { en: "Settled & Released to Host", "zh-CN": "已安全结算并放款给向导" },
-  REFUNDED: { en: "Refund Processed", "zh-CN": "已按规则原路退款" },
+  NONE: { en: "No funds recorded (0 upfront)", "zh-CN": "暂未收款（0 元意向单）" },
+  DEPOSIT_HELD: {
+    en: "Simulated 30% Deposit Held",
+    "zh-CN": "30% 模拟定金托管中（非真实收款）",
+  },
+  FULL_HELD: {
+    en: "Simulated 100% Held in Escrow",
+    "zh-CN": "100% 模拟全款托管中（非真实收款）",
+  },
+  DISPUTED_FROZEN: {
+    en: "Simulated Escrow Frozen Pending Review",
+    "zh-CN": "模拟托管款已冻结，等待管理员裁决",
+  },
+  PENDING_SETTLEMENT: {
+    en: "Pending Independent Settlement Confirmation (Simulated)",
+    "zh-CN": "待管理员独立结算确认（模拟台账，尚未释放）",
+  },
+  PARTIALLY_REFUNDED_PENDING_SETTLEMENT: {
+    en: "Simulated Partial Refund Recorded · Remainder Pending Settlement",
+    "zh-CN": "已记录部分模拟退款 · 剩余款项待独立结算确认",
+  },
+  RELEASED_TO_HOST: {
+    en: "Simulated Settlement Released to Host (Not Real Bank Transfer)",
+    "zh-CN": "已记录模拟结算释放（非现实银行到账）",
+  },
+  REFUNDED: {
+    en: "Simulated Full Refund Recorded (Not Real Bank Transfer)",
+    "zh-CN": "已记录全额模拟退款（非现实银行到账）",
+  },
+};
+
+export const DISPUTE_OUTCOME_LABELS: Record<
+  string,
+  { en: string; "zh-CN": string }
+> = {
+  NONE: { en: "No Dispute", "zh-CN": "无争议" },
+  PENDING: { en: "Dispute Pending Review", "zh-CN": "争议审理中" },
+  REJECTED_0_PERCENT: {
+    en: "0% Refund · Dispute Rejected",
+    "zh-CN": "0% 退款 · 争议驳回",
+  },
+  PARTIAL_REFUND: {
+    en: "Partial Simulated Refund (1%–99%)",
+    "zh-CN": "部分模拟退款（1%–99%）",
+  },
+  FULL_REFUND: {
+    en: "100% Full Simulated Refund",
+    "zh-CN": "100% 全额模拟退款",
+  },
+};
+
+export const CANCEL_REQUEST_LABELS: Record<
+  string,
+  { en: string; "zh-CN": string }
+> = {
+  NONE: { en: "No Host Cancel Request", "zh-CN": "无向导取消申请" },
+  PENDING: {
+    en: "Host Cancel Request Pending Admin Review",
+    "zh-CN": "向导已提交取消申请 · 待管理员审核",
+  },
+  APPROVED: {
+    en: "Host Cancel Request Approved",
+    "zh-CN": "向导取消申请已批准",
+  },
+  REJECTED: {
+    en: "Host Cancel Request Rejected",
+    "zh-CN": "向导取消申请已驳回",
+  },
+  SUPERSEDED: {
+    en: "Host Cancel Request Superseded by Traveler Cancellation",
+    "zh-CN": "向导取消申请已因游客取消自动关闭",
+  },
 };
 
 export const DICT = {

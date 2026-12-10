@@ -8,16 +8,66 @@ import {
   createBookingRequest,
 } from "@/lib/booking-service";
 import { notifyOpsNewBooking } from "@/lib/notify";
+import {
+  buildUncertainCancelPolicyPreview,
+  isPlainObject,
+  serializeBookingForRole,
+} from "@/lib/booking-api-serializer";
 
-const createBookingSchema = z.object({
-  hostId: z.string().min(1),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  startTime: z.string().regex(/^\d{2}:\d{2}$/),
-  durationHours: z.number().int().min(2).max(10),
-  guests: z.number().int().min(1).max(10),
-  displayCurrency: z.string().optional(),
-  notes: z.string().max(1000).optional(),
-});
+const FORBIDDEN_BOOKING_CREATE_KEYS = new Set([
+  "id",
+  "bookingCode",
+  "travelerId",
+  "userId",
+  "role",
+  "actorId",
+  "actorRole",
+  "totalCny",
+  "depositCny",
+  "balanceCny",
+  "paidAmountCny",
+  "paidAmountBackfillUncertain",
+  "refundAmountCny",
+  "refundAmount",
+  "status",
+  "escrowStatus",
+  "disputeReason",
+  "disputeOutcome",
+  "disputeResolutionNote",
+  "disputeResolvedBy",
+  "disputeResolvedAt",
+  "cancelRequestStatus",
+  "cancelRequestReason",
+  "cancelRequestedAt",
+  "cancelReviewedBy",
+  "cancelReviewedAt",
+  "cancelReviewNote",
+  "reassignmentRequired",
+  "settledBy",
+  "settledAt",
+  "settlementNote",
+  "reconciledBy",
+  "reconciledAt",
+  "reconciliationNote",
+  "idempotencyKey",
+  "meetingPointEn",
+  "meetingPointZh",
+  "driverNoteZh",
+  "createdAt",
+  "updatedAt",
+]);
+
+const createBookingSchema = z
+  .object({
+    hostId: z.string().trim().min(1).max(128),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    startTime: z.string().regex(/^\d{2}:\d{2}$/),
+    durationHours: z.number().int().min(2).max(10),
+    guests: z.number().int().min(1).max(10),
+    displayCurrency: z.string().trim().min(1).max(10).optional(),
+    notes: z.string().max(1000).optional(),
+  })
+  .strict();
 
 const ALLOWED_ROLES = new Set(["TRAVELER", "HOST", "ADMIN"]);
 
@@ -62,14 +112,21 @@ export async function GET() {
   });
 
   const enriched = bookings.map((b) => ({
-    ...b,
-    cancelPolicy: evaluateCancelPolicy({
-      status: b.status as BookingStatus,
-      totalCny: b.totalCny,
-      depositCny: b.depositCny,
-      serviceDate: b.date,
-      startTime: b.startTime,
-    }),
+    ...serializeBookingForRole(
+      b as unknown as Record<string, unknown>,
+      user.role
+    ),
+    cancelPolicy: b.paidAmountBackfillUncertain
+      ? buildUncertainCancelPolicyPreview()
+      : evaluateCancelPolicy({
+          status: b.status as BookingStatus,
+          totalCny: b.totalCny,
+          depositCny: b.depositCny,
+          balanceCny: b.balanceCny,
+          paidAmountCny: b.paidAmountCny,
+          serviceDate: b.date,
+          startTime: b.startTime,
+        }),
   }));
 
   return NextResponse.json({ bookings: enriched });
@@ -98,6 +155,22 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
+  if (!isPlainObject(body)) {
+    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
+
+  const forbiddenFound = Object.keys(body).filter((k) =>
+    FORBIDDEN_BOOKING_CREATE_KEYS.has(k)
+  );
+  if (forbiddenFound.length > 0) {
+    return NextResponse.json(
+      {
+        error: `Client cannot specify server-controlled fields: ${forbiddenFound.join(", ")}`,
+        code: "FORBIDDEN_CLIENT_FIELDS",
+      },
+      { status: 400 }
+    );
+  }
 
   const parsed = createBookingSchema.safeParse(body);
   if (!parsed.success) {
@@ -114,9 +187,14 @@ export async function POST(req: Request) {
       input: parsed.data,
     });
 
+    const serializedBooking = serializeBookingForRole(
+      result.booking as unknown as Record<string, unknown>,
+      user.role
+    );
+
     if (result.replayed) {
       return NextResponse.json(
-        { booking: result.booking, replayed: true },
+        { booking: serializedBooking, replayed: true },
         { status: 200, headers: { "X-Idempotent-Replay": "true" } }
       );
     }
@@ -136,7 +214,10 @@ export async function POST(req: Request) {
       notes: result.booking.notes,
     });
 
-    return NextResponse.json({ booking: result.booking }, { status: 201 });
+    return NextResponse.json(
+      { booking: serializedBooking, replayed: false },
+      { status: 201 }
+    );
   } catch (err) {
     if (err instanceof BookingHttpError) {
       return NextResponse.json(
