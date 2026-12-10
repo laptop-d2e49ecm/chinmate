@@ -184,8 +184,74 @@ export function hasSlotConflict(
   });
 }
 
-export function generateBookingCode(): string {
-  const suffix = Math.floor(1000 + Math.random() * 9000);
-  const year = new Date().getFullYear();
-  return `CM-${year}-${suffix}`;
+const IDEMPOTENCY_KEY_REGEX = /^[A-Za-z0-9_-]{16,128}$/;
+const BOOKING_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function validateIdempotencyKey(raw?: string | null): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!IDEMPOTENCY_KEY_REGEX.test(trimmed)) return null;
+  return trimmed;
+}
+
+export function isValidCalendarDate(dateStr: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+export function isValidClockTime(timeStr: string): boolean {
+  const match = /^(\d{2}):(\d{2})$/.exec(timeStr);
+  if (!match) return false;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+}
+
+export function isBookingIntervalWithinDay(
+  startTime: string,
+  durationHours: number
+): boolean {
+  if (!isValidClockTime(startTime)) return false;
+  if (!Number.isInteger(durationHours) || durationHours <= 0) return false;
+  const startMinutes = toMinutes(startTime);
+  const endMinutes = startMinutes + durationHours * 60;
+  return endMinutes <= 24 * 60;
+}
+
+export function isServiceStartInFuture(
+  dateStr: string,
+  startTime: string,
+  now: Date = new Date()
+): boolean {
+  if (!isValidCalendarDate(dateStr) || !isValidClockTime(startTime)) {
+    return false;
+  }
+  const serviceStart = new Date(`${dateStr}T${startTime}:00+08:00`);
+  return (
+    Number.isFinite(serviceStart.getTime()) &&
+    serviceStart.getTime() > now.getTime()
+  );
+}
+
+export function generateBookingCode(now: Date = new Date()): string {
+  const yyyy = String(now.getUTCFullYear());
+  const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(now.getUTCDate()).padStart(2, "0");
+  const bytes = new Uint8Array(6);
+  globalThis.crypto.getRandomValues(bytes);
+  let suffix = "";
+  for (let i = 0; i < bytes.length; i++) {
+    suffix += BOOKING_CODE_ALPHABET[bytes[i] % BOOKING_CODE_ALPHABET.length];
+  }
+  return `CM-${yyyy}${mm}${dd}-${suffix}`;
 }

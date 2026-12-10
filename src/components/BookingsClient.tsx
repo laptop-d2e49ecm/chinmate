@@ -50,9 +50,11 @@ export interface BookingItem {
 export function BookingsClient({
   locale,
   initialBookings,
+  demoPaymentsEnabled = false,
 }: {
   locale: Locale;
   initialBookings: BookingItem[];
+  demoPaymentsEnabled?: boolean;
 }) {
   const isZh = locale === "zh-CN";
   const { formatPrice } = useCurrency();
@@ -223,31 +225,47 @@ export function BookingsClient({
 
             {/* Stage Action Buttons */}
             <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-[#F1ECE4] pt-4">
-              {b.status === "CONFIRMED" && (
-                <button
-                  disabled={busyId === b.id}
-                  onClick={() => transition(b.id, "DEPOSIT_PAID")}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#1D4ED8] disabled:opacity-60"
-                >
-                  <CreditCard className="h-3.5 w-3.5" />
-                  {isZh
-                    ? `支付 30% 定金锁档（${formatPrice(b.depositCny)}）并解锁打车卡`
-                    : `Pay 30% Deposit (${formatPrice(b.depositCny)}) & Unlock Taxi Card`}
-                </button>
-              )}
+              {b.status === "CONFIRMED" &&
+                (demoPaymentsEnabled ? (
+                  <button
+                    disabled={busyId === b.id}
+                    onClick={() => transition(b.id, "DEPOSIT_PAID")}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#1D4ED8] disabled:opacity-60"
+                  >
+                    <CreditCard className="h-3.5 w-3.5" />
+                    {isZh
+                      ? `[测试模拟] 支付 30% 定金锁档（${formatPrice(b.depositCny)}）`
+                      : `[Demo] Simulate 30% Deposit (${formatPrice(b.depositCny)})`}
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900">
+                    <CreditCard className="h-3.5 w-3.5" />
+                    {isZh
+                      ? "当前环境尚未接入真实收款渠道（已禁止直接模拟支付）"
+                      : "Online payment gateway is not enabled in this environment"}
+                  </span>
+                ))}
 
-              {b.status === "DEPOSIT_PAID" && (
-                <button
-                  disabled={busyId === b.id}
-                  onClick={() => transition(b.id, "BALANCE_PAID")}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-teal-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-teal-700 disabled:opacity-60"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  {isZh
-                    ? `行前 24h 付 70% 尾款至平台担保托管（${formatPrice(b.balanceCny)}）`
-                    : `Pay 70% Balance into Escrow (${formatPrice(b.balanceCny)})`}
-                </button>
-              )}
+              {b.status === "DEPOSIT_PAID" &&
+                (demoPaymentsEnabled ? (
+                  <button
+                    disabled={busyId === b.id}
+                    onClick={() => transition(b.id, "BALANCE_PAID")}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-teal-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-teal-700 disabled:opacity-60"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    {isZh
+                      ? `[测试模拟] 付 70% 尾款至平台托管（${formatPrice(b.balanceCny)}）`
+                      : `[Demo] Simulate 70% Escrow Balance (${formatPrice(b.balanceCny)})`}
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    {isZh
+                      ? "尾款线上支付尚未开通（禁止直接模拟付款）"
+                      : "Online balance payment is not enabled in this environment"}
+                  </span>
+                ))}
 
               {b.status === "BALANCE_PAID" && (
                 <>

@@ -8,15 +8,17 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
-    "vercel-build": "prisma generate && prisma db push && tsx prisma/seed.ts && next build",
-    "netlify-build": "prisma generate && prisma db push && tsx prisma/seed.ts && next build",
+    "vercel-build": "prisma generate && next build",
+    "netlify-build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "postinstall": "prisma generate",
-    "db:push": "prisma db push",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:seed:force": "tsx prisma/seed.ts --force",
-    "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts --force",
+    "db:identity": "tsx --env-file-if-exists=.env scripts/check-db-identity.ts",
+    "db:migrate:check": "tsx --env-file-if-exists=.env scripts/verify-migration-target.ts",
+    "db:migrate:status": "tsx --env-file-if-exists=.env scripts/run-guarded-migration.ts status",
+    "db:migrate:deploy": "tsx --env-file-if-exists=.env scripts/run-guarded-migration.ts deploy",
+    "db:migrate:resolve": "tsx --env-file-if-exists=.env scripts/run-guarded-migration.ts resolve",
+    "db:seed:demo": "tsx prisma/seed.ts",
     "test": "vitest run"
   },
   "dependencies": {

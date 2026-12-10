@@ -9,7 +9,7 @@ services:
     name: chinmate-web
     runtime: node
     plan: free
-    buildCommand: pnpm install && pnpm run vercel-build
+    buildCommand: pnpm install && pnpm run build
     startCommand: pnpm start
     envVars:
       - key: NODE_VERSION

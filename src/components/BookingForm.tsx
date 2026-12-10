@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -26,6 +26,16 @@ interface BookingFormProps {
   maxGuests: number;
   availabilitySlots: string[];
   isLoggedIn: boolean;
+}
+
+function createClientIdempotencyKey(): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return `bk-${globalThis.crypto.randomUUID()}`;
+  }
+  const bytes = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(bytes);
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `bk-${Date.now()}-${hex}`;
 }
 
 export function BookingForm({
@@ -55,6 +65,19 @@ export function BookingForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [createdCode, setCreatedCode] = useState("");
+  const idempotencyKeyRef = useRef<string>(createClientIdempotencyKey());
+  const prevCurrencyRef = useRef(currency);
+
+  const resetIdempotencyKey = () => {
+    idempotencyKeyRef.current = createClientIdempotencyKey();
+  };
+
+  useEffect(() => {
+    if (prevCurrencyRef.current !== currency) {
+      prevCurrencyRef.current = currency;
+      idempotencyKeyRef.current = createClientIdempotencyKey();
+    }
+  }, [currency]);
 
   const totalCny = hourlyRateCny * durationHours;
   const { depositCny, balanceCny } = splitDepositAndBalance(totalCny, 0.3);
@@ -71,7 +94,10 @@ export function BookingForm({
     try {
       const res = await fetch("/api/bookings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
+        },
         body: JSON.stringify({
           hostId,
           date,
@@ -148,7 +174,10 @@ export function BookingForm({
             type="date"
             required
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              setDate(e.target.value);
+              resetIdempotencyKey();
+            }}
             className="w-full rounded-xl border border-[#E8E2D9] bg-[#FAF7F2] px-3 py-2.5 text-sm font-medium text-[#13224A]"
           />
         </div>
@@ -162,7 +191,10 @@ export function BookingForm({
             <div className="relative">
               <select
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={(e) => {
+                  setStartTime(e.target.value);
+                  resetIdempotencyKey();
+                }}
                 className="clean-select w-full rounded-xl border border-[#E8E2D9] bg-[#FAF7F2] py-2.5 pl-3 pr-8 text-sm font-medium text-[#13224A]"
               >
                 {availabilitySlots.map((slot) => (
@@ -182,7 +214,10 @@ export function BookingForm({
             <div className="relative">
               <select
                 value={durationHours}
-                onChange={(e) => setDurationHours(Number(e.target.value))}
+                onChange={(e) => {
+                  setDurationHours(Number(e.target.value));
+                  resetIdempotencyKey();
+                }}
                 className="clean-select w-full rounded-xl border border-[#E8E2D9] bg-[#FAF7F2] py-2.5 pl-3 pr-8 text-sm font-medium text-[#13224A]"
               >
                 {Array.from(
@@ -207,7 +242,10 @@ export function BookingForm({
           <div className="relative">
             <select
               value={guests}
-              onChange={(e) => setGuests(Number(e.target.value))}
+              onChange={(e) => {
+                setGuests(Number(e.target.value));
+                resetIdempotencyKey();
+              }}
               className="clean-select w-full rounded-xl border border-[#E8E2D9] bg-[#FAF7F2] py-2.5 pl-3 pr-8 text-sm font-medium text-[#13224A]"
             >
               {Array.from({ length: maxGuests }, (_, i) => i + 1).map((n) => (
@@ -227,7 +265,10 @@ export function BookingForm({
           <textarea
             rows={2}
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => {
+              setNotes(e.target.value);
+              resetIdempotencyKey();
+            }}
             placeholder={
               isZh
                 ? "例如：不吃太辣、想逛老巷咖啡、带孩子节奏慢一点..."

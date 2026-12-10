@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { isDemoPaymentsEnabled } from "@/lib/runtime-mode";
 import {
   BookingStatus,
   buildDefaultTaxiCard,
@@ -9,6 +10,11 @@ import {
   evaluateCancelPolicy,
   isValidBookingStatus,
 } from "@/domain/booking";
+
+const PAYMENT_TARGET_STATUSES: ReadonlySet<BookingStatus> = new Set([
+  "DEPOSIT_PAID",
+  "BALANCE_PAID",
+]);
 
 const patchSchema = z.object({
   nextStatus: z.string(),
@@ -26,7 +32,12 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
-  const body = await req.json();
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success || !isValidBookingStatus(parsed.data.nextStatus)) {
     return NextResponse.json({ error: "Invalid target status." }, { status: 400 });
@@ -43,7 +54,7 @@ export async function PATCH(
   const nextStatus = parsed.data.nextStatus as BookingStatus;
   const currentStatus = booking.status as BookingStatus;
 
-  // Role-based authorization for v1.2 3-sided platform
+  // Object-level ownership + explicit role-based authorization
   if (user.role === "TRAVELER") {
     if (booking.travelerId !== user.id) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
@@ -73,6 +84,21 @@ export async function PATCH(
         { status: 403 }
       );
     }
+  } else if (user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
+
+  // Server-side payment forgery guard: direct payment transitions are strictly
+  // blocked outside an explicitly verified demo/test environment.
+  if (PAYMENT_TARGET_STATUSES.has(nextStatus) && !isDemoPaymentsEnabled()) {
+    return NextResponse.json(
+      {
+        error:
+          "Direct payment status updates are disabled in this environment. Verified payment gateway integration is required.",
+        code: "PAYMENT_FORGERY_BLOCKED",
+      },
+      { status: 403 }
+    );
   }
 
   if (!canTransitionBooking(currentStatus, nextStatus)) {

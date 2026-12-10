@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { setSessionCookie } from "@/lib/auth";
+import { isDemoAccountEmail, isDemoAuthEnabled } from "@/lib/runtime-mode";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -20,8 +21,16 @@ export async function POST(req: Request) {
       );
     }
 
+    const normalizedEmail = parsed.data.email.trim().toLowerCase();
+    if (isDemoAccountEmail(normalizedEmail) && !isDemoAuthEnabled()) {
+      return NextResponse.json(
+        { error: "Demo accounts are disabled in this environment." },
+        { status: 403 }
+      );
+    }
+
     const user = await prisma.user.findUnique({
-      where: { email: parsed.data.email.toLowerCase() },
+      where: { email: normalizedEmail },
     });
     if (!user) {
       return NextResponse.json(

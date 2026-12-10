@@ -76,6 +76,7 @@ model BookingRequest {
   bookingCode        String           @unique
   travelerId         String
   hostId             String
+  idempotencyKey     String
   date               String           // YYYY-MM-DD
   startTime          String           // HH:mm
   durationHours      Int
@@ -101,6 +102,9 @@ model BookingRequest {
   host               HostProfile      @relation(fields: [hostId], references: [id])
   review             Review?
   messages           BookingMessage[]
+
+  @@unique([travelerId, idempotencyKey])
+  @@index([hostId, date, status])
 }
 
 model BookingMessage {

@@ -1,161 +1,42 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { verifyDemoDatabaseIdentity } from "../src/lib/runtime-mode";
 
 const prisma = new PrismaClient();
 
-async function syncComplianceCopyInPlace() {
-  // Idempotent v1.3 compliance migration: upgrades legacy v1.2 copy in existing DB without touching user bookings/messages
-  await prisma.hostProfile.updateMany({
-    where: { hostTier: "LICENSED_GUIDE" },
-    data: { hostTier: "CULTURAL_COMPANION", licenseVerified: false },
-  });
-  await prisma.hostProfile.updateMany({
-    where: { hostTier: "LOCAL_COMPANION" },
-    data: { hostTier: "CITY_HOST" },
-  });
-
-  await prisma.city.updateMany({
-    where: { slug: "beijing" },
-    data: {
-      summaryEn:
-        "Imperial axis cultural walks, quiet hutong teahouses, Mutianyu Great Wall escapes, and contemporary art.",
-      summaryZh:
-        "中轴线人文陪行、静谧胡同茶馆、慕田峪长城错峰出行与当代艺术街区。",
-      highlightsEn: JSON.stringify([
-        "Cultural Companions for historic neighborhood walks & museum logistics",
-        "Quiet Drum Tower hutong tea & Peking duck evening",
-        "Smooth Mutianyu Great Wall transit planning",
-      ]),
-      highlightsZh: JSON.stringify([
-        "深度人文同行者陪逛历史街区并协助博物馆预约与官方导览",
-        "老北京鼓楼胡同品茶与地道烤鸭夜宴",
-        "慕田峪长城错峰顺畅出行规划",
-      ]),
-    },
-  });
-
-  const hostCopyUpdates: Array<{
-    email: string;
-    taglineEn: string;
-    taglineZh: string;
-    bioEn: string;
-    bioZh: string;
-  }> = [
-    {
-      email: "daniel.sh@chinmate.demo",
-      taglineEn: "Cultural Companion · Bund Architecture, Old Town Lanes & Shanghai Museum Prep",
-      taglineZh: "深度人文同行者 · 外滩历史建筑、老城厢漫步与上博陪行协助",
-      bioEn:
-        "Shanghai history enthusiast with 8 years of bilingual cultural storytelling across the Bund and Old Town lanes. Ideal if you want rich urban history context plus smooth accompaniment and official audio-guide setup at Shanghai Museum.",
-      bioZh:
-        "深耕上海近代城市史 8 年的双语人文同行者，擅长外滩历史建筑与老城厢故事漫步，并可陪行上海博物馆、协助实名预约与租用官方讲解器。",
-    },
-    {
-      email: "grace.bj@chinmate.demo",
-      taglineEn: "Cultural Companion · Imperial Axis Stories, Hutong Heritage & Great Wall Prep",
-      taglineZh: "深度人文同行者 · 中轴线人文漫步、胡同历史与故宫陪行协助",
-      bioEn:
-        "Beijing cultural researcher who brings Ming and Qing city stories to life without textbook boredom. I help navigate 7-day real-name ticket bookings, arrange official museum audio guides inside the Forbidden City, and design relaxed routes for families.",
-      bioZh:
-        "北京人文历史研究者，擅长把明清老北京城市故事讲得生动有趣；协助提前规划故宫 7 天实名预约与官方语音导览，并设计适合亲子家庭的胡同错峰路线。",
-    },
-    {
-      email: "owen.cs@chinmate.demo",
-      taglineEn: "Cultural Companion · Chu-Han Cultural Walks, Yuelu Foothills & Museum Prep",
-      taglineZh: "深度人文同行者 · 楚汉人文漫步、岳麓文脉与湘博陪行协助",
-      bioEn:
-        "Changsha local history buff passionate about 2,100-year-old Chu-Han heritage and Yuelu Mountain's scholarly traditions. I help book Hunan Museum tickets, set up official museum audio guides, and share vivid local stories on relaxed neighborhood walks.",
-      bioZh:
-        "热爱楚汉历史与湖湘文脉的长沙本地人文同行者，协助预约湖南省博物院门票与官方语音导览，并带你慢游岳麓山周边与老街历史角落。",
-    },
-  ];
-
-  for (const item of hostCopyUpdates) {
-    const user = await prisma.user.findUnique({ where: { email: item.email } });
-    if (user) {
-      await prisma.hostProfile.updateMany({
-        where: { userId: user.id },
-        data: {
-          hostTier: "CULTURAL_COMPANION",
-          licenseVerified: false,
-          taglineEn: item.taglineEn,
-          taglineZh: item.taglineZh,
-          bioEn: item.bioEn,
-          bioZh: item.bioZh,
-        },
-      });
-    }
+function assertSafeDemoSeedEnvironment() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "[seed] Refusing to run demo seed when NODE_ENV=production."
+    );
   }
-
-  await prisma.travelGuide.updateMany({
-    where: { slug: "shanghai-local-guide" },
-    data: {
-      contentEn:
-        "Walk Wukang & Anfu Road before 10:00 AM, explore Jing'an lane houses with a City Life Host (or pair with a Cultural Companion for Old Town stories & Shanghai Museum prep), cross the river on the 2 RMB ferry at sunset, and finish with hot shengjianbao.",
-      contentZh:
-        "上午 10 点前逛武康路与安福路，下午可跟城市生活玩家走静安老弄堂（或约深度人文同行者聊老城故事并协助预约上海博物馆与官方讲解器），傍晚坐 2 元黄浦江轮渡看外滩亮灯，晚餐吃现煎生煎包。",
-    },
-  });
-
-  await prisma.travelGuide.updateMany({
-    where: { slug: "beijing-local-guide" },
-    data: {
-      summaryEn:
-        "How to handle Forbidden City 7-day real-name booking & official audio guides, plus crowd-beating Great Wall logistics.",
-      summaryZh:
-        "故宫 7 天护照实名预约与官方语音导览攻略，以及鼓楼胡同与慕田峪长城错峰技巧。",
-      contentEn:
-        "The Forbidden City requires real-name passport booking 7 days ahead (closed Mondays). Pair with a ChinMate Cultural Companion to streamline tickets, rent official palace audio guides inside, and enjoy a relaxed afternoon hutong tea walk.",
-      contentZh:
-        "故宫周一闭馆，须提前 7 天持护照实名预约。可预约 ChinMate 的「深度人文同行者」协助顺畅入园、租用故宫官方语音导览器，并在下午放慢脚步逛鼓楼胡同品茶聊天。",
-    },
-  });
-
-  await prisma.travelGuide.updateMany({
-    where: { slug: "changsha-local-guide" },
-    data: {
-      contentZh:
-        "从上海乘高铁仅 4.5 小时直达长沙。白天可约深度人文同行者陪逛湖南省博物院（协助提前预约与官方讲解器）并漫步岳麓山周边，傍晚去橘子洲头吹湘江晚风，晚上让城市生活玩家带你精准调节辣度、吃遍老社区地道湘菜与夜市。",
-    },
-  });
-
-  const legacyBooking = await prisma.bookingRequest.findUnique({
-    where: { bookingCode: "CM-2026-1002" },
-  });
-  if (legacyBooking) {
-    await prisma.review.updateMany({
-      where: { bookingId: legacyBooking.id },
-      data: {
-        commentEn:
-          "Exploring Beijing with Cultural Companion Grace made the whole day effortless—she helped arrange official Forbidden City audio guides and showed us hidden hutong teahouses!",
-        commentZh:
-          "和深度人文同行者 Grace 逛北京太省心了！帮我们搞定了故宫预约和官方讲解器，下午在胡同茶馆聊历史故事氛围超棒。",
-      },
-    });
+  if (process.env.ALLOW_DEMO_SEED?.trim().toLowerCase() !== "true") {
+    throw new Error(
+      "[seed] Refusing to run demo seed unless ALLOW_DEMO_SEED=true is explicitly set."
+    );
   }
-
-  await prisma.bookingRequest.updateMany({
-    where: { bookingCode: "CM-2026-3004" },
-    data: {
-      notes: "Forbidden City morning visit & official audio-guide prep with Cultural Companion.",
-    },
-  });
+  const dbCheck = verifyDemoDatabaseIdentity(process.env);
+  if (!dbCheck.ok) {
+    throw new Error(
+      `[seed] Refusing to run demo seed (fail-closed): ${dbCheck.reason}. Verify CHINMATE_RUNTIME_MODE=demo, CHINMATE_DB_ENV=test, and DB host/project ref allowlist.`
+    );
+  }
 }
 
 async function main() {
+  assertSafeDemoSeedEnvironment();
+
   const forceReset = process.argv.includes("--force");
   const existingCities = await prisma.city.count();
 
   if (existingCities > 0 && !forceReset) {
     console.log(
-      `Database already seeded (${existingCities} cities found). Running idempotent v1.3 compliance copy sync...`
+      `Database already seeded (${existingCities} cities found). Skipping seed without mutating existing rows (pass --force on a disposable test DB to reset).`
     );
-    await syncComplianceCopyInPlace();
-    console.log("Compliance copy sync complete.");
     return;
   }
 
-  console.log("Seeding ChinMate v1.3 (3 launch cities, compliant Local Host & Cultural Companion copy)...");
+  console.log("Seeding ChinMate demo dataset (verified isolated test DB only)...");
 
   await prisma.bookingMessage.deleteMany();
   await prisma.review.deleteMany();
@@ -533,6 +414,7 @@ async function main() {
   const bCompleted = await prisma.bookingRequest.create({
     data: {
       bookingCode: "CM-2026-1001",
+      idempotencyKey: "seed-demo-booking-1001",
       travelerId: traveler2.id,
       hostId: hostMap["claire.sh@chinmate.demo"],
       date: "2026-11-20",
@@ -568,6 +450,7 @@ async function main() {
   const bCompleted2 = await prisma.bookingRequest.create({
     data: {
       bookingCode: "CM-2026-1002",
+      idempotencyKey: "seed-demo-booking-1002",
       travelerId: traveler2.id,
       hostId: hostMap["grace.bj@chinmate.demo"],
       date: "2026-11-25",
@@ -604,6 +487,7 @@ async function main() {
   const bSubmitted = await prisma.bookingRequest.create({
     data: {
       bookingCode: "CM-2026-3001",
+      idempotencyKey: "seed-demo-booking-3001",
       travelerId: travelerDemo.id,
       hostId: hostMap["claire.sh@chinmate.demo"],
       date: "2026-12-22",
@@ -634,6 +518,7 @@ async function main() {
   await prisma.bookingRequest.create({
     data: {
       bookingCode: "CM-2026-3002",
+      idempotencyKey: "seed-demo-booking-3002",
       travelerId: travelerDemo.id,
       hostId: hostMap["maya.cs@chinmate.demo"],
       date: "2026-12-26",
@@ -654,6 +539,7 @@ async function main() {
   const bDepositPaid = await prisma.bookingRequest.create({
     data: {
       bookingCode: "CM-2026-3003",
+      idempotencyKey: "seed-demo-booking-3003",
       travelerId: travelerDemo.id,
       hostId: hostMap["claire.sh@chinmate.demo"],
       date: "2026-12-29",
@@ -695,6 +581,7 @@ async function main() {
   await prisma.bookingRequest.create({
     data: {
       bookingCode: "CM-2026-3004",
+      idempotencyKey: "seed-demo-booking-3004",
       travelerId: travelerDemo.id,
       hostId: hostMap["grace.bj@chinmate.demo"],
       date: "2026-12-11",

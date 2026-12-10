@@ -1,6 +1,9 @@
 import React from "react";
 import { Locale, normalizeLocale } from "@/lib/i18n";
+import { isDemoAuthEnabled, sanitizeRedirectPath } from "@/lib/runtime-mode";
 import { AuthForm } from "@/components/AuthForm";
+
+export const dynamic = "force-dynamic";
 
 export default async function LoginPage({
   params,
@@ -13,6 +16,8 @@ export default async function LoginPage({
   const sp = await searchParams;
   const l: Locale = normalizeLocale(locale);
   const isZh = l === "zh-CN";
+  const demoAuthEnabled = isDemoAuthEnabled();
+  const safeNextUrl = sanitizeRedirectPath(sp.next, "");
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
@@ -22,12 +27,16 @@ export default async function LoginPage({
         </h1>
         <p className="mt-2 text-sm text-[#4B587C]">
           {isZh
-            ? "登录以提交向导预约请求、追踪订单状态，或切换运营管理员视角体验全流程。"
-            : "Sign in to send booking requests, track confirmations, or explore the admin operations workflow."}
+            ? "登录以提交本地同行者预约请求并追踪订单状态。"
+            : "Sign in to send Local Host booking requests and track order status."}
         </p>
       </div>
 
-      <AuthForm locale={l} nextUrl={sp.next} />
+      <AuthForm
+        locale={l}
+        nextUrl={safeNextUrl || undefined}
+        demoAuthEnabled={demoAuthEnabled}
+      />
     </div>
   );
 }
